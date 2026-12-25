@@ -28,7 +28,7 @@ export async function render({ keep = false } = {}) {
   now = def; const y = scrollY;
   const pm = db.get('pm', false); document.body.classList.toggle('pm', pm);
   document.body.classList.toggle('mareez', Boolean(def.bare)); $('#app').classList.toggle('wide-home', name === 'home');
-  document.title = def.title ? `${def.title} | دوائی کارڈ` : 'دوائی کارڈ';
+  document.title = def.title ? `${def.title} | پرائیویٹ ڈاکٹر` : 'پرائیویٹ ڈاکٹر';
   const top = $('#top'); top.hidden = Boolean(def.bare);
   if (pm) top.dataset.p = 'Visibility: jagah, qadam aur awaaz hamesha oopar'; else delete top.dataset.p;
   top.innerHTML = String(html`<div class="top-r">${name === 'home' ? html`<span></span>` : html`<button type="button" class="rnd" data-act="_back" aria-label="واپس">${ic('peeche')}</button>`}<h1>${def.title}</h1><button type="button" class="rnd speak" data-act="_help" aria-label="یہ صفحہ سنیں">${ic('sunein')}</button></div>

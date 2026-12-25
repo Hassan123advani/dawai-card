@@ -95,7 +95,7 @@ export async function phoneCard(meds, p, { name = true, room = 0 } = {}) {
   const RH = room ? Math.max(130, Math.min(270, (room - (g.length + (prn.length ? 1 : 0)) * (HH + GAP)) / rows)) : 270; // wallpaper par sab dawaiyan samani hain
   const H = 190 + g.reduce((a, x) => a + HH + x.list.length * RH + GAP, 0) + (prn.length ? HH + prn.length * RH + 40 : 0) + 110;
   const { c, x } = sheet(W, H);
-  text(x, name && !isDemo(meds) ? p.name : 'دوائی کارڈ', W / 2, 74, 62, { max: 620 });
+  text(x, name && !isDemo(meds) ? p.name : 'پرائیویٹ ڈاکٹر', W / 2, 74, 62, { max: 620 });
   const d = urduDate(dateStr(new Date())); text(x, `${d.day} ${d.month} ${d.year}`, W / 2, 150, 32, { color: SOFT, bold: false });
   let y = 190;
   for (const [i, { s, list }] of g.entries()) {

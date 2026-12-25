@@ -268,7 +268,7 @@ export function ics(events) {
   const now = `${new Date().toISOString().replace(/[-:]/g, '').slice(0, 15)}Z`;
   const body = events.flatMap((e) => ['BEGIN:VEVENT', `UID:${uid()}@dawai-card`, `DTSTAMP:${now}`, `DTSTART:${stamp(e.day, e.t)}`, 'DURATION:PT10M', ...(e.rule ? [e.rule] : []), `SUMMARY:${e.title}`,
     ...(e.before ?? [0]).flatMap((min) => ['BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${e.title}`, `TRIGGER:-PT${min}M`, 'END:VALARM']), 'END:VEVENT']);
-  return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Dawai Card//UR', 'CALSCALE:GREGORIAN', ...body, 'END:VCALENDAR', ''].join('\r\n');
+  return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Private Doctor//UR', 'CALSCALE:GREGORIAN', ...body, 'END:VCALENDAR', ''].join('\r\n');
 }
 export const medEvents = (plan, day = medDay()) => plan.map((r) => ({ day: firstRun(r, day), t: r.t, rule: rule(r), title: TITLE }));
 export function googleLink(e) {

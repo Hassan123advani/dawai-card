@@ -14,7 +14,7 @@ export const lastPatient = () => db.patient(db.get('last')) ?? db.data.patients.
 screen('home', () => {
   const d = openDraft();
   return {
-    title: 'دوائی کارڈ',
+    title: 'پرائیویٹ ڈاکٹر',
     help: 'یہ ایپ دوا کی پرچی کو تصویر اور آواز والے کارڈ میں بدلتی ہے۔ نیا کارڈ بنانے کے لیے سب سے بڑا ہرا بٹن دبائیں۔',
     p: ['Visibility: 3 darwaze, sab se zaroori sab se oopar', 'Visual hierarchy: Card banayein sab se bara', 'Simplicity: sirf 3 kaam', 'Consistency: chaar waqt ke chaar rang yahin se shuru'],
     body: html`<div class="home">
@@ -54,7 +54,7 @@ export function cardBody(meds, p) {
     ${slots.map((s, i) => html`${i ? html`<div class="arrow">${ic('aage')}</div>` : ''}<section class="slot" ${slotVars(s)} aria-label="${SLOTS[s].name}">${slotHead(s, p.times?.[s]?.t ? time(p.times[s].t) : '')}<ul>${live.filter((m) => onCard(m, s, p)).map((m) => medRow(m, s, p, alerts(m, p)))}</ul></section>`)}
     ${prn.length ? html`<div style="height:20px"></div><section class="prn"><h3>${ic('sawal')} صرف ضرورت پڑنے پر</h3><ul>${prn.map((m) => { const l = lastPrn(m); return medRow(m, 'prn', p, html`${alerts(m, p)}<small>${l ? html`آخری دفعہ: ${day(l.day)}، ${n(clock(l.at))}` : 'ابھی تک نہیں لی'}</small>`); })}</ul></section>` : ''}`;
 }
-async function sendCard(p, meds) { return share(await draw.toBlob(await draw.phoneCard(meds, p), 'image/jpeg'), 'dawai-card.jpg', 'دوائی کارڈ'); }
+async function sendCard(p, meds) { return share(await draw.toBlob(await draw.phoneCard(meds, p), 'image/jpeg'), 'private-doctor-card.jpg', 'پرائیویٹ ڈاکٹر'); }
 export async function printCard(p, meds) { await draw.print(await draw.printCards(meds, p), true); }
 
 screen('card', async (pid) => {

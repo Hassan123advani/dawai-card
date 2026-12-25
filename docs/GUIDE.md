@@ -1,4 +1,4 @@
-# Dawai Card: istemal aur chalane ki guide
+# Private Doctor: istemal aur chalane ki guide
 
 ## Website kahan hai
 - Website: https://dawai-card.vercel.app

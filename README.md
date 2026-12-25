@@ -1,4 +1,4 @@
-# دوائی کارڈ (Dawai Card)
+# پرائیویٹ ڈاکٹر (Private Doctor)
 
 Angrezi parchi ko tasveer aur awaaz wale Urdu card mein badalne wali mobile website. Un mareezon ke liye jo parh nahi sakte.
 

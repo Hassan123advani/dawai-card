@@ -23,7 +23,7 @@ try {
   addEventListener('online', () => cloud.flush());
 } catch (e) {
   console.error(e);
-  screen('home', () => ({ title: 'دوائی کارڈ', help: '', body: empty('khatra', 'ایپ نہیں کھل سکی', 'فون میں جگہ کم ہو سکتی ہے، یا براؤزر Private موڈ میں ہے۔ عام موڈ میں Chrome یا Safari سے کھولیں۔') }));
+  screen('home', () => ({ title: 'پرائیویٹ ڈاکٹر', help: '', body: empty('khatra', 'ایپ نہیں کھل سکی', 'فون میں جگہ کم ہو سکتی ہے، یا براؤزر Private موڈ میں ہے۔ عام موڈ میں Chrome یا Safari سے کھولیں۔') }));
   render();
 }
 if ('serviceWorker' in navigator) {
