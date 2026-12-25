@@ -103,5 +103,4 @@ test('ghalat JSON aur ghalat address par saaf jawab', async () => {
   const r = await fetch(`${base}/api/devices`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{' });
   assert.equal(r.status, 400);
   assert.equal((await call('GET', '/api/kuch-nahi')).body.error.code, 'NOT_FOUND');
-  assert.equal((await call('GET', '/api/weather?city=__proto__')).status, 400);
 });

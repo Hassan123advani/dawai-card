@@ -8,7 +8,7 @@ Angrezi parchi ko tasveer aur awaaz wale Urdu card mein badalne wali mobile webs
 | Hissa | Kya hai |
 |---|---|
 | `frontend/` | HTML, CSS, JavaScript. Framework aur build nahi. Data phone ke andar (IndexedDB), offline chalti hai |
-| `backend/` | Node + Express, Render par. Waqt par notification, ghar walon ko khabar, band (encrypted) backup, mausam |
+| `backend/` | Node + Express, Render par. Waqt par notification, ghar walon ko khabar, band (encrypted) backup |
 | `firestore.rules` | Database sirf backend khol sakta hai |
 | `tests/` | App ke hisaab ke test |
 

@@ -5,7 +5,6 @@ import { ipKeyGenerator, rateLimit } from 'express-rate-limit';
 import { ApiError } from './errors.js';
 import { medDay, prune, todayStatus } from './time.js';
 import * as check from './validate.js';
-import { weather } from './weather.js';
 
 const sha = (v) => createHash('sha256').update(v).digest('hex');
 const same = (a, b) => a.length === b.length && timingSafeEqual(Buffer.from(a), Buffer.from(b));
@@ -165,8 +164,6 @@ export function createApp({ store, worker, push, vapidPublicKey, origins, log, l
     await store.deleteBackup(id);
     res.status(204).end();
   });
-
-  app.get('/api/weather', async (req, res) => res.json(await weather(String(req.query.city ?? 'karachi'))));
 
   app.use((_req, _res, next) => next(new ApiError(404, 'NOT_FOUND', 'no such address')));
   app.use((err, req, res, _next) => {

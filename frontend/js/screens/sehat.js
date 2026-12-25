@@ -53,7 +53,7 @@ const CITY = { karachi: 'کراچی', hyderabad: 'حیدرآباد', sukkur: 'س
 screen('garmi', () => {
   const city = db.get('city', 'karachi');
   return { title: 'گرمی اور ہوا', help: 'آج کی گرمی اور ہوا کا حال۔ بہت گرمی ہو تو سائے میں رہیں اور پانی پیتے رہیں۔', p: ['Feedback: net na ho to saaf batata hai', 'Visibility: maloomat kab ki hai, likha hai'],
-    body: html`<label class="field"><span>شہر</span><select name="city">${Object.entries(CITY).map(([v, t]) => html`<option value="${v}" ${v === city ? html`selected` : ''}>${t}</option>`)}</select></label><div id="mausam">${note('ok', 'حال معلوم کر رہے ہیں۔ پہلی دفعہ ایک منٹ لگ سکتا ہے۔', 'ghari')}</div>
+    body: html`<label class="field"><span>شہر</span><select name="city">${Object.entries(CITY).map(([v, t]) => html`<option value="${v}" ${v === city ? html`selected` : ''}>${t}</option>`)}</select></label><div id="mausam">${note('ok', 'حال معلوم کر رہے ہیں۔', 'ghari')}</div>
       <h2>بہت گرمی میں</h2>${bullets([['ghar', 'دوپہر میں باہر کا سخت کام نہ کریں، سائے یا ٹھنڈی جگہ رہیں'], ['pani', 'پیاس نہ ہو تب بھی پانی پیتے رہیں'], ['garmi', 'ہلکے ڈھیلے کپڑے پہنیں، جلد گیلی رکھیں'], ['log', 'اکیلے رہنے والے بزرگوں اور بیماروں کا حال پوچھیں'], ['bachay', 'بچے کو بند گاڑی میں کبھی نہ چھوڑیں']])}
       ${note('warn', 'دل یا گردے کے مریض ڈاکٹر سے پوچھیں کہ کتنا پانی پینا ہے۔ کچھ دواؤں کو گرمی سے بچا کر رکھنا ہوتا ہے، ڈبے پر دیکھیں۔', 'dil')}<h2>فوراً 1122 کو کال کریں</h2>${bullets([['khatra', 'بے ہوشی، الجھی باتیں یا جھٹکے'], ['khatra', 'جسم بہت گرم ہو']], true)}<p>مدد آنے تک ٹھنڈی جگہ لے جائیں اور جسم پر پانی ڈالیں۔</p>${call1122()}`,
     async change(_, v) { await db.set('city', v); refresh(); },

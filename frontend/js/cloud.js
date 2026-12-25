@@ -68,12 +68,20 @@ export async function mark(slot, done, day = medDay()) {
   await db.set('outbox', [...box, { day, slot, done }].slice(-40));
   flush();
 }
-let flushing = false;
+let flushing = false; let more = false;
 export async function flush() {
-  if (flushing || !navigator.onLine || !db.get('device')) return;
+  if (!navigator.onLine || !db.get('device')) return;
+  if (flushing) { more = true; return; } // pehli khabar ja rahi hai, us ke foran baad ye bhi
   flushing = true;
-  try { while (db.get('outbox', []).length) { const [x] = db.get('outbox'); await call('POST', '/api/device/done', x); await db.set('outbox', db.get('outbox').filter((y) => y !== x)); } await syncPlan(); } catch { /* agli dafa */ } finally { flushing = false; }
+  try {
+    do {
+      more = false;
+      while (db.get('outbox', []).length) { const [x] = db.get('outbox'); await call('POST', '/api/device/done', x); await db.set('outbox', db.get('outbox', []).filter((y) => y !== x)); }
+      await syncPlan();
+    } while (more);
+  } catch { /* neeche wali ghari dobara koshish karegi */ } finally { flushing = false; }
 }
+setInterval(() => { if (db.get('outbox', []).length) flush(); }, 60000);
 
 /* ---------- band (encrypted) backup: chaabi sirf user ke paas ---------- */
 const ABC = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
@@ -112,4 +120,23 @@ export async function backupDown(code) {
 }
 export async function backupGone(code) { const k = await keys(code); await call('DELETE', `/api/backup/${k.id}`, null, { 'x-write-key': k.write }); await db.set('cloudcode', null); await db.set('cloudat', null); }
 
-export const weather = (city) => call('GET', `/api/weather?city=${encodeURIComponent(city)}`);
+/* ---------- mausam: phone seedha Open-Meteo se leta hai, sirf shehar ki jagah jati hai ---------- */
+const PLACE = { karachi: [24.86, 67.01], hyderabad: [25.39, 68.37], sukkur: [27.7, 68.86], larkana: [27.56, 68.21], lahore: [31.55, 74.34], islamabad: [33.69, 73.05], faisalabad: [31.42, 73.09], multan: [30.2, 71.47], peshawar: [34.01, 71.58], quetta: [30.18, 67.0] };
+async function openMeteo(url) {
+  const r = await fetch(url, { signal: AbortSignal.timeout(15000), referrerPolicy: 'no-referrer' }).catch(() => { throw new CloudError('OFFLINE', 0); });
+  if (!r.ok) throw new CloudError('WEATHER', r.status);
+  return r.json();
+}
+export async function weather(city) {
+  const old = db.get('mausam'); if (old?.city === city && Date.now() - old.at < 30 * 60000) return old;
+  const [lat, lon] = PLACE[city]; const q = `latitude=${lat}&longitude=${lon}&timezone=Asia%2FKarachi`;
+  try {
+    const [w, a] = await Promise.all([
+      openMeteo(`https://api.open-meteo.com/v1/forecast?${q}&current=temperature_2m&daily=apparent_temperature_max&forecast_days=2`),
+      openMeteo(`https://air-quality-api.open-meteo.com/v1/air-quality?${q}&current=us_aqi`).catch(() => null),
+    ]);
+    const [feelsMaxToday, feelsMaxTomorrow] = w.daily.apparent_temperature_max;
+    const now = { city, at: Date.now(), temp: w.current.temperature_2m, feelsMaxToday, feelsMaxTomorrow, aqi: a?.current?.us_aqi ?? null };
+    await db.set('mausam', now); return now;
+  } catch (e) { if (old?.city === city && Date.now() - old.at < 6 * 3600000) return old; throw e; } // purana haal apne waqt ke saath
+}
