@@ -11,11 +11,11 @@ services:
     healthCheckPath: /healthz
     envVars:
       - { key: NODE_VERSION, value: 24 }
-      - { key: FRONTEND_URL, value: "https://dawai-card.vercel.app" }
+      - { key: FRONTEND_URL, value: "https://private-doctor-pk.vercel.app,https://dawai-card.vercel.app" }
       - { key: FIREBASE_PROJECT_ID, value: dawai-card-pk }
       - { key: FIREBASE_API_KEY, sync: false }
       - { key: FIREBASE_USER, sync: false }
       - { key: FIREBASE_PASSWORD, sync: false }
       - { key: VAPID_PUBLIC_KEY, sync: false }
       - { key: VAPID_PRIVATE_KEY, sync: false }
-      - { key: VAPID_SUBJECT, value: "https://dawai-card.vercel.app" }
+      - { key: VAPID_SUBJECT, value: "https://private-doctor-pk.vercel.app" }

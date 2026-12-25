@@ -1,7 +1,7 @@
 # Private Doctor: istemal aur chalane ki guide
 
 ## Website kahan hai
-- Website: https://dawai-card.vercel.app
+- Website: https://private-doctor-pk.vercel.app
 - Backend: https://dawai-card-api.onrender.com/healthz
 - Code: https://github.com/Hassan123advani/dawai-card
 

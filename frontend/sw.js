@@ -1,5 +1,5 @@
 // Pehli dafa ke baad app baghair internet ke chalti hai. Har nayi release par VERSION badlein.
-const VERSION = 'dawai-card-4';
+const VERSION = 'dawai-card-5';
 const FILES = ['./', 'index.html', 'style.css', 'app.js', 'manifest.json', 'icons/icon.svg', 'icons/icon-192.png', 'icons/badge.png', 'fonts/nastaliq.woff2', 'fonts/lexend.woff2',
   ...['core', 'db', 'icons', 'voice', 'ui', 'draw', 'cloud', 'scan', 'doses', 'alarm', 'app-core', 'qrcode', 'screens/form', 'screens/main', 'screens/tools', 'screens/sehat', 'screens/setting'].map((f) => `js/${f}.js`)];
 
