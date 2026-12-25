@@ -1,0 +1,15 @@
+rules_version = '2';
+// Sirf hamara backend user data parh ya likh sakta hai. Website seedha database nahi khol sakti.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function backend() {
+      return request.auth != null && request.auth.uid == '0Qbmh30TkXYOose4JjMIfz7358A3';
+    }
+    // Agli yaad dehani ka waqt (sirf ek number) taake Vercel backend ko waqt par jaga sake.
+    match /public/jagao {
+      allow get: if true;
+      allow write: if backend();
+    }
+    match /{document=**} { allow read, write: if backend(); }
+  }
+}
