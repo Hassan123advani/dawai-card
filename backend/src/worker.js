@@ -4,7 +4,8 @@ const LEASE = 60_000;
 
 /** Waqt par yaad dehani bhejta hai. Do dafa chale to bhi ek hi notification rehti hai (tag aur sent ki wajah se). */
 export function createWorker({ store, push, log, clock = Date.now }) {
-  const refresh = (d, now) => { d.nextAt = plan(d, now).nextAt; return d; };
+  // Jo kaam abhi baqi hai wo pehle, warna plan badalte hi us waqt ki yaad dehani gum ho jati.
+  const refresh = (d, now) => { const p = plan(d, now); d.nextAt = p.due.length ? now : p.nextAt; return d; };
 
   async function deliver(device, id, job) {
     const targets = job.kind === 'ghar' ? device.watchers : [id];

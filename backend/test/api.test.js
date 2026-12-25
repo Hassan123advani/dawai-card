@@ -66,6 +66,15 @@ test('poora safar: yaad dehani, dobara, ghar walon ko khabar, li to khamoshi', a
   assert.equal((await call('GET', '/api/family/status', null, w.h)).body.patients.length, 0, 'hatane ke baad kuch nazar na aaye');
 });
 
+test('waqt aane ke baad phone plan dobara bheje to bhi yaad dehani jati hai', async () => {
+  const d = await register('dobara'); const plan = { reminders: [{ t: '10:00', slot: 'subah', days }] };
+  now = toUtc('2026-12-27', '09:00', 'Asia/Karachi'); await call('PUT', '/api/device', plan, d.h);
+  now = toUtc('2026-12-27', '10:00', 'Asia/Karachi') + 2000; await call('PUT', '/api/device', plan, d.h);
+  pushes.length = 0; await worker.tick();
+  assert.deepEqual(pushes.filter((x) => x.to.endsWith('dobara')).map((x) => x.kind), ['waqt']);
+  await call('DELETE', '/api/device', null, d.h);
+});
+
 test('band phone khud hat jata hai', async () => {
   const d = await register('band');
   now = toUtc('2026-12-26', '07:00', 'Asia/Karachi');

@@ -29,6 +29,11 @@ export function createApp({ store, worker, push, vapidPublicKey, origins, log, l
     if (req.method === 'OPTIONS') return res.status(204).end();
     next();
   });
+  app.use((req, res, next) => { // raasta, jawab aur waqt. Na token, na data, na IP
+    const from = Date.now();
+    res.on('finish', () => { if (req.path !== '/healthz') log('request', { method: req.method, route: req.route?.path ?? 'none', status: res.statusCode, ms: Date.now() - from }); });
+    next();
+  });
   const limiter = (windowMs, limit) => (limits
     ? rateLimit({ windowMs, limit, keyGenerator: (q) => ipKeyGenerator(q.headers['cf-connecting-ip'] ?? q.ip), // Render ke aage Cloudflare hai
       standardHeaders: 'draft-8', legacyHeaders: false, handler: (_q, r) => r.status(429).json({ error: { code: 'TOO_MANY_REQUESTS', message: 'slow down and try again later' } }) })
