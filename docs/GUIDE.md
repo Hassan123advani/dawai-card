@@ -11,11 +11,19 @@
 3. Backend bhi chahiye ho to: `cd backend`, `npm ci`, `.env.example` ki naqal `.env` banakar bharein, phir `npm run dev`.
 
 ## Test
-- `node --test tests/core.test.mjs` (waqt, ginti, barcode, QR, calendar)
+- `node --test "tests/*.test.mjs"` (waqt, ginti, barcode, QR, calendar)
 - `cd backend && npm test` (yaad dehani, ijazat, backup)
 
 ## Nayi release
 GitHub ki `main` branch par code jate hi Render backend khud badalta hai. Frontend badlein to `frontend/sw.js` mein VERSION ka number barhayein.
+
+## Google login aur zuban
+- Login marzi se hai. "Baghair login" bhi sab kuch chalta hai.
+- Login ke baad card khud mehfooz hote hain (badlav ke baad, 10 minute mein ek se zyada nahi) aur naye phone par usi Google account se wapas aate hain.
+- Card phone par hi lock hote hain. Login ki sahoolat ke liye chaabi server par bhi band (encrypted) rehti hai. Hamare database mein naam ya email nahi rakha jata, sirf Google ID ka hash.
+- Do phone par alag alag badlav hon to app poochti hai, chupke se kuch nahi mitati.
+- Google login ki setting `firebase.local.json` mein hai (support email ki wajah se GitHub par nahi): `firebase deploy --only auth --config firebase.local.json`.
+- Zuban: home par oopar EN / اردو ka button. Screens Urdu mein likhi jati hain aur English `frontend/js/en.js` se aati hai. Naya jumla likhein to uska tarjuma wahan bhi likhein.
 
 ## Yaad dehani kaise chalti hai
 1. Phone backend ko sirf waqt deta hai (jaise 08:00, subah). Dawai, bimari ya mareez ka naam kabhi nahi jata.

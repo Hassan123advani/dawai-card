@@ -58,6 +58,17 @@ export async function firestoreStore(env) {
         return s.data();
       });
     },
+    async getAccount(id) { const s = await getDoc(doc(db, 'accounts', id)); return s.exists() ? s.data() : null; },
+    upsertAccount(id, fn) {
+      const ref = doc(db, 'accounts', id);
+      return runTransaction(db, async (tx) => {
+        const s = await tx.get(ref); const old = s.exists() ? s.data() : null;
+        const next = fn(old ? structuredClone(old) : null);
+        if (next) tx.set(ref, next);
+        return next ?? old;
+      });
+    },
+    async deleteAccount(id) { await deleteDoc(doc(db, 'accounts', id)); },
     async getBackupMeta(id) { const s = await getDoc(doc(db, 'backups', id)); return s.exists() ? s.data() : null; },
     async putBackup(id, meta, data) {
       // Pehle naye tukre, phir meta: beech mein net kat jaye to purana backup salamat rehta hai.

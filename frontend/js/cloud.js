@@ -10,14 +10,14 @@ export async function call(method, path, body, headers = {}, wait = 75000) {
   const token = db.get('device')?.token;
   let r;
   try {
-    r = await fetch(API + path, { method, signal: AbortSignal.timeout(wait), headers: { ...(body ? { 'content-type': 'application/json' } : {}), ...(token && !headers['x-write-key'] ? { authorization: `Bearer ${token}` } : {}), ...headers }, body: body ? JSON.stringify(body) : undefined });
+    r = await fetch(API + path, { method, signal: AbortSignal.timeout(wait), headers: { ...(body ? { 'content-type': 'application/json' } : {}), ...(token && !headers['x-write-key'] && !headers.authorization ? { authorization: `Bearer ${token}` } : {}), ...headers }, body: body ? JSON.stringify(body) : undefined });
   } catch { throw new CloudError('OFFLINE', 0); }
   if (r.status === 204) return null;
   const j = await r.json().catch(() => null);
   if (!r.ok) throw new CloudError(j?.error?.code ?? 'INTERNAL', r.status);
   return j;
 }
-export const cloudText = (e) => ({ OFFLINE: 'انٹرنیٹ نہیں ملا۔ نیٹ چیک کر کے دوبارہ دبائیں۔', TOO_MANY_REQUESTS: 'بہت دفعہ کوشش ہوئی۔ 15 منٹ بعد دوبارہ کریں۔', CODE_NOT_FOUND: 'یہ کوڈ غلط ہے یا پرانا ہو گیا۔ مریض کے فون سے نیا کوڈ لیں۔', NOT_FOUND: 'اس کوڈ کا کوئی بیک اپ نہیں ملا۔ کوڈ دوبارہ دیکھ کر لکھیں۔', TOO_LARGE: 'بیک اپ بہت بڑا ہے۔ نیچے والی بیک اپ فائل بنائیں۔', PUSH_FAILED: 'پیغام نہیں پہنچا۔ نوٹیفکیشن بند کر کے دوبارہ چالو کریں۔', TOO_MANY_WATCHERS: 'اس مریض کے ساتھ پہلے ہی 6 لوگ جڑے ہیں۔' }[e.code] ?? 'کام نہیں ہوا۔ تھوڑی دیر بعد دوبارہ کریں۔');
+export const cloudText = (e) => ({ OFFLINE: 'انٹرنیٹ نہیں ملا۔ نیٹ چیک کر کے دوبارہ دبائیں۔', TOO_MANY_REQUESTS: 'بہت دفعہ کوشش ہوئی۔ 15 منٹ بعد دوبارہ کریں۔', CODE_NOT_FOUND: 'یہ کوڈ غلط ہے یا پرانا ہو گیا۔ مریض کے فون سے نیا کوڈ لیں۔', NOT_FOUND: 'اس کوڈ کا کوئی بیک اپ نہیں ملا۔ کوڈ دوبارہ دیکھ کر لکھیں۔', LOGIN_FAILED: 'گوگل سے لاگ اِن نہیں ہو سکا۔ دوبارہ کوشش کریں، یا بغیر لاگ اِن چلائیں۔', LOGIN_CLOSED: 'لاگ اِن مکمل نہیں ہوا۔ چاہیں تو دوبارہ دبائیں، یا بغیر لاگ اِن چلائیں۔', GOOGLE_UNAVAILABLE: 'گوگل نے جواب نہیں دیا۔ تھوڑی دیر بعد دوبارہ کریں۔', UNAUTHENTICATED: 'لاگ اِن پرانا ہو گیا۔ دوبارہ لاگ اِن کریں۔', NEWER_BACKUP: 'دوسرے فون پر نیا بیک اپ ہے۔ نیچے چنیں کہ کون سا رکھنا ہے۔', TOO_LARGE: 'بیک اپ بہت بڑا ہے۔ نیچے والی بیک اپ فائل بنائیں۔', PUSH_FAILED: 'پیغام نہیں پہنچا۔ نوٹیفکیشن بند کر کے دوبارہ چالو کریں۔', TOO_MANY_WATCHERS: 'اس مریض کے ساتھ پہلے ہی 6 لوگ جڑے ہیں۔' }[e.code] ?? 'کام نہیں ہوا۔ تھوڑی دیر بعد دوبارہ کریں۔');
 
 /* ---------- notification ---------- */
 export const pushSupport = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
@@ -108,17 +108,22 @@ export async function unseal(code, data) {
   const plain = new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: all.slice(0, 12) }, key, all.slice(12)));
   return JSON.parse(new TextDecoder().decode(await pipe(plain, new DecompressionStream('gzip'))));
 }
-export async function backupUp(code) {
+/** Is code ka backup maujood hai ya nahi. */
+export async function backupInfo(code) { const { id } = await keys(code); try { await call('GET', `/api/backup/${id}`, null, {}, 180000); return true; } catch (e) { if (e.status === 404) return false; throw e; } }
+export async function backupUp(code, { force = false } = {}) {
   const s = await seal(code, await db.exportAll({ clips: false }));
   if (s.data.length > 10_500_000) throw new CloudError('TOO_LARGE', 413);
-  await call('PUT', `/api/backup/${s.id}`, { data: s.data }, { 'x-write-key': s.write }, 180000);
-  await db.set('cloudcode', code); await db.set('cloudat', Date.now());
+  // Net beech mein kat jaye to bhi pehchan sakein ke server wala backup hamara hi tha.
+  const known = db.get('sync', {}); const stamp = crypto.randomUUID();
+  await db.set('sync', { done: known.done ?? null, sent: stamp });
+  const r = await call('PUT', `/api/backup/${s.id}`, { data: s.data, stamp, ...(force ? {} : { bases: [known.done, known.sent].filter(Boolean) }) }, { 'x-write-key': s.write }, 180000);
+  await db.set('sync', { done: stamp }); await db.set('cloudcode', code); await db.set('cloudat', r.updatedAt);
 }
 export async function backupDown(code) {
   const { id } = await keys(code); const r = await call('GET', `/api/backup/${id}`, null, {}, 180000);
-  await db.importAll(await unseal(code, r.data)); await db.set('cloudcode', code); await db.set('cloudat', r.updatedAt);
+  await db.importAll(await unseal(code, r.data)); await db.set('sync', r.stamp ? { done: r.stamp } : {}); await db.set('cloudcode', code); await db.set('cloudat', r.updatedAt);
 }
-export async function backupGone(code) { const k = await keys(code); await call('DELETE', `/api/backup/${k.id}`, null, { 'x-write-key': k.write }); await db.set('cloudcode', null); await db.set('cloudat', null); }
+export async function backupGone(code) { const k = await keys(code); await call('DELETE', `/api/backup/${k.id}`, null, { 'x-write-key': k.write }); await db.set('cloudcode', null); await db.set('cloudat', null); await db.set('sync', null); }
 
 /* ---------- mausam: phone seedha Open-Meteo se leta hai, sirf shehar ki jagah jati hai ---------- */
 const PLACE = { karachi: [24.86, 67.01], hyderabad: [25.39, 68.37], sukkur: [27.7, 68.86], larkana: [27.56, 68.21], lahore: [31.55, 74.34], islamabad: [33.69, 73.05], faisalabad: [31.42, 73.09], multan: [30.2, 71.47], peshawar: [34.01, 71.58], quetta: [30.18, 67.0] };

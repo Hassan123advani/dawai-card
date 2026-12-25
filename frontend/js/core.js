@@ -1,5 +1,7 @@
 // App ka hisaab. Yahan screen ya database ka koi kaam nahi, is liye node mein test hota hai.
 
+import { isEn } from './i18n.js';
+
 export const SLOTS = {
   subah: { name: 'صبح', bg: '#FFC93C', ink: '#14231C', icon: 'subah', start: 180 },
   dopahar: { name: 'دوپہر', bg: '#FF8C2B', ink: '#14231C', icon: 'dopahar', start: 660 },
@@ -116,12 +118,17 @@ const WORDS = {
   12: ['بارہ', 'barah'], 15: ['پندرہ', 'pandrah'], 20: ['بیس', 'bees'],
 };
 export const numText = (n) => (n % 1 === 0.5 ? `${Math.floor(n) || ''}½` : String(n));
+const EN_UNIT = { goli: ['tablet', 'tablets'], capsule: ['capsule', 'capsules'], sharbat: ['ml', 'ml'], qatre: ['drop', 'drops'], inhaler: ['puff', 'puffs'], marham: ['time: apply', 'times: apply'], unit: ['unit', 'units'], ml: ['ml', 'ml'], tika: ['injection', 'injections'] };
+const EN_SLOT = { subah: 'Morning', dopahar: 'Afternoon', shaam: 'Evening', raat: 'Night', sehri: 'Sehri', iftar: 'Iftar' };
+const EN_FOOD = { pehle: 'before food', baad: 'after food', koi: 'with or without food' };
 export function unitText(med, n) {
+  if (isEn()) return EN_UNIT[med.form === 'injection' ? med.unit ?? 'unit' : med.form][n > 1 ? 1 : 0];
   if (med.form === 'injection') return INJ_UNITS[med.unit] ?? 'یونٹ';
   const f = FORMS[med.form];
   return n > 1 ? f.many : f.one;
 }
 export function doseWords(med, n) {
+  if (isEn()) return `${n === 0.5 ? 'half a' : numText(n)} ${unitText(med, n)}`;
   let w = WORDS[n]?.[0] ?? String(n);
   if (n === 0.5 && FORMS[med.form].fem) w = 'آدھی';
   return `${w} ${unitText(med, n)}`;
@@ -136,6 +143,7 @@ export function doseClip(med, n) {
 export function sentence(med, slot, patient) {
   const prn = slot === 'prn';
   const n = prn ? med.prn : dosesOf(med, patient)[slot];
+  if (isEn()) return { text: `${prn ? 'Only when needed' : EN_SLOT[slot]}: ${doseWords(med, n).replace('½', ' and a half')}, ${EN_FOOD[med.food]}.`, clips: [] };
   return {
     text: `${prn ? 'صرف ضرورت پڑنے پر' : SLOTS[slot].name}، ${doseWords(med, n)}، ${FOODS[med.food].name}۔`,
     clips: [prn ? 'zaroorat-par' : slot, doseClip(med, n), FOODS[med.food].clip],

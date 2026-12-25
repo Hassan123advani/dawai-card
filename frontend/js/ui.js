@@ -1,6 +1,7 @@
 // Screen ke purze: mehfooz HTML, nishan, chhota paigham, sawal, photo.
 import * as db from './db.js';
 import { icon } from './icons.js';
+import { t } from './i18n.js';
 import { DAY_SLOTS, FOODS, FORMS, SLOTS, clock12, dosesOf, numText, tagOf, unitText, urduDate } from './core.js';
 import * as voice from './voice.js';
 
@@ -9,11 +10,11 @@ export const raw = (s) => new Safe(s);
 const esc = (v) => String(v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const out = (v) => (v === null || v === undefined || v === false || v === true ? '' : Array.isArray(v) ? v.map(out).join('') : v instanceof Safe ? v.s : esc(v));
 export const html = (parts, ...vals) => new Safe(parts.reduce((a, p, i) => a + p + (i < vals.length ? out(vals[i]) : ''), ''));
-export const ic = (name, cls) => raw(icon(name, cls));
+export const ic = (name, cls = '') => raw(icon(name, name === 'aage' || name === 'peeche' ? `${cls} flip` : cls)); // teer zuban ke rukh ke saath mure
 const plain = (v) => out(v).replace(/<[^>]*>/g, '');
 export const n = (v) => html`<bdi class="num">${v}</bdi>`;
-export const day = (s) => { const d = urduDate(s); return html`${n(d.day)} ${d.month}`; };
-export const fullDay = (s) => { const d = urduDate(s); return html`${d.weekday}، ${n(d.day)} ${d.month} ${n(d.year)}`; };
+export const day = (s) => { const d = urduDate(s); return html`<span class="dt">${n(d.day)} ${d.month}</span>`; };
+export const fullDay = (s) => { const d = urduDate(s); return html`<span class="dt">${d.weekday}، ${n(d.day)} ${d.month} ${n(d.year)}</span>`; };
 export const time = (t) => n(clock12(t));
 export const $ = (s, el = document) => el.querySelector(s);
 export const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -118,13 +119,13 @@ export function download(blob, name) {
 export const canShare = (blob, name) => { try { return Boolean(navigator.canShare?.({ files: [new File([blob], name, { type: blob.type })] })); } catch { return false; } };
 export async function share(blob, name, text) {
   if (canShare(blob, name)) {
-    try { await navigator.share({ files: [new File([blob], name, { type: blob.type })], text }); return 'sent'; } catch (e) { if (e.name === 'AbortError') return 'closed'; }
+    try { await navigator.share({ files: [new File([blob], name, { type: blob.type })], text: t(text) }); return 'sent'; } catch (e) { if (e.name === 'AbortError') return 'closed'; }
   }
   download(blob, name);
   toast('تصویر ڈاؤن لوڈ ہو گئی۔ اب واٹس ایپ کھول کر یہ تصویر بھیجیں۔', { seconds: 7 });
   return 'saved';
 }
-export const wa = (text, phone = '') => `https://wa.me/${phone.replace(/\D/g, '').replace(/^0/, '92')}?text=${encodeURIComponent(text)}`;
+export const wa = (text, phone = '') => `https://wa.me/${phone.replace(/\D/g, '').replace(/^0/, '92')}?text=${encodeURIComponent(t(text))}`;
 export const maps = (q) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}`;
 
 /** Lafz bolo. Awaaz na ho to lafz bari likhai mein dikhao. */

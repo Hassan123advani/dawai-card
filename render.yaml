@@ -16,6 +16,7 @@ services:
       - { key: FIREBASE_API_KEY, sync: false }
       - { key: FIREBASE_USER, sync: false }
       - { key: FIREBASE_PASSWORD, sync: false }
+      - { key: ACCOUNT_KEY, sync: false }
       - { key: VAPID_PUBLIC_KEY, sync: false }
       - { key: VAPID_PRIVATE_KEY, sync: false }
       - { key: VAPID_SUBJECT, value: "https://private-doctor-pk.vercel.app" }

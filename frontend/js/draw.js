@@ -1,6 +1,7 @@
 // Card, sticker, wallpaper aur doctor ka safha: sab yahin canvas par khud bante hain, font load hone ke baad.
 import * as db from './db.js';
 import { ICONS } from './icons.js';
+import { isEn, t as tr } from './i18n.js';
 import { DAY_SLOTS, FOODS, FORMS, PURPOSES, SLOTS, addDays, clock, dateStr, doseState, dosesOf, isActive, lastDay, logId, medDay, numText, onCard, runsOn, slotsOf, tagOf, unitText, urduDate } from './core.js';
 
 const INK = '#14231C'; const SOFT = '#46564D'; const LINE = '#C9D8D0'; const GREEN = '#0B6B4F'; const RED = '#B3261E';
@@ -25,7 +26,7 @@ export function sheet(w, h) {
 }
 /** cy lafz ke beech ki jagah hai. Lafz chaurai se bara ho to khud chhota hota hai. */
 function text(x, s, px, cy, size, { color = INK, bold = true, align = 'center', max = Infinity, dir = 'rtl' } = {}) {
-  let z = size; let t = String(s); x.direction = dir; x.fillStyle = color; x.textAlign = align; x.textBaseline = 'alphabetic';
+  let z = size; let t = String(tr(String(s))); if (isEn()) dir = 'ltr'; x.direction = dir; x.fillStyle = color; x.textAlign = align; x.textBaseline = 'alphabetic';
   const font = () => { x.font = `${bold ? 700 : 400} ${z}px Lexend, Nastaliq`; };
   font();
   while (x.measureText(t).width > max && z > size * 0.55) { z -= 2; font(); }
@@ -35,7 +36,7 @@ function text(x, s, px, cy, size, { color = INK, bold = true, align = 'center', 
   return m.width;
 }
 function wrap(x, s, size, max, bold = false) {
-  x.font = `${bold ? 700 : 400} ${size}px Lexend, Nastaliq`;
+  s = tr(String(s)); x.font = `${bold ? 700 : 400} ${size}px Lexend, Nastaliq`;
   const lines = []; let cur = '';
   for (const w of String(s).split(/\s+/)) { const t = cur ? `${cur} ${w}` : w; if (x.measureText(t).width > max && cur) { lines.push(cur); cur = w; } else cur = t; }
   return [...lines, cur].filter(Boolean);
@@ -71,13 +72,19 @@ function demoMark(x, w, h) {
   box(x, 30, 30, 190, 84, { r: 16, fill: RED }); text(x, 'Demo', 125, 72, 44, { color: '#fff', dir: 'ltr' });
 }
 
+/** Ginti aur us ka lafz. Urdu mein number daayen, English mein number baayen, dono mein "1 goli" hi parha jaye. */
+function amountText(x, m, a, right, cy, size, unitSize, max) {
+  const num = numText(a); const unit = unitText(m, a); const gap = 18;
+  if (isEn()) { const w = Math.min(text(x, unit, right, cy, unitSize, { align: 'right', max: max * 0.6 }), max * 0.6); return w + gap + text(x, num, right - w - gap, cy, size, { align: 'right', dir: 'ltr' }); }
+  const w = text(x, num, right, cy, size, { align: 'right', dir: 'ltr' });
+  return w + gap + Math.min(text(x, unit, right - w - gap, cy, unitSize, { align: 'right', max: max - w - gap }), max - w - gap);
+}
 async function medRow(x, m, slot, p, l, t, w, h) {
   const s = h - 40; const a = amount(m, slot, p); const right = l + w - 20;
   await photo(x, m, right - s, t + 20, s);
   const foodW = Math.min(190, w * 0.2); await foodPic(x, m.food, l + 14 + foodW / 2, t + h / 2, h * 0.86, foodW);
   const midR = right - s - 26; const midL = l + foodW + 34; const mw = midR - midL;
-  const nw = text(x, numText(a), midR, t + h * 0.27, h * 0.36, { align: 'right', dir: 'ltr' });
-  text(x, unitText(m, a), midR - nw - 20, t + h * 0.27, h * 0.17, { align: 'right', max: mw - nw - 20 });
+  amountText(x, m, a, midR, t + h * 0.27, h * 0.36, h * 0.17, mw);
   await pills(x, m, a, midR, t + h * 0.59, h * 0.26, mw, true);
   if (m.name) text(x, m.name, midR, t + h * 0.86, h * 0.14, { color: SOFT, max: mw, align: 'right' });
   mark(x, m, right - s, t + 20);
@@ -96,7 +103,7 @@ export async function phoneCard(meds, p, { name = true, room = 0 } = {}) {
   const H = 190 + g.reduce((a, x) => a + HH + x.list.length * RH + GAP, 0) + (prn.length ? HH + prn.length * RH + 40 : 0) + 110;
   const { c, x } = sheet(W, H);
   text(x, name && !isDemo(meds) ? p.name : 'پرائیویٹ ڈاکٹر', W / 2, 74, 62, { max: 620 });
-  const d = urduDate(dateStr(new Date())); text(x, `${d.day} ${d.month} ${d.year}`, W / 2, 150, 32, { color: SOFT, bold: false });
+  const d = urduDate(dateStr(new Date())); text(x, `${d.day} ${tr(d.month)} ${d.year}`, W / 2, 150, 32, { color: SOFT, bold: false });
   let y = 190;
   for (const [i, { s, list }] of g.entries()) {
     const S = SLOTS[s]; const h = HH + list.length * RH;
@@ -115,7 +122,7 @@ export async function phoneCard(meds, p, { name = true, room = 0 } = {}) {
 }
 const clock12h = (t) => { const [h, m] = t.split(':').map(Number); return `${h % 12 || 12}:${String(m).padStart(2, '0')}`; };
 function arrow(x, cx, cy, dir) {
-  x.save(); x.translate(cx, cy); if (dir === 'left') x.rotate(Math.PI / 2);
+  x.save(); x.translate(cx, cy); if (dir === 'left') x.rotate(Math.PI / 2); if (dir === 'right') x.rotate(-Math.PI / 2);
   x.strokeStyle = INK; x.lineWidth = 9; x.lineCap = x.lineJoin = 'round'; x.beginPath(); x.moveTo(0, -20); x.lineTo(0, 18); x.moveTo(-17, 2); x.lineTo(0, 20); x.lineTo(17, 2); x.stroke(); x.restore();
 }
 async function prnBox(x, prn, p, l, y, w, HH, RH) {
@@ -135,17 +142,17 @@ export async function printCards(meds, p) {
   for (let n = 0; n < pages; n++) {
     const { c, x } = sheet(W, H);
     text(x, isDemo(meds) ? 'نمونہ کارڈ' : p.name, W - 70, 88, 72, { align: 'right', max: 1200 });
-    const d = urduDate(dateStr(new Date())); text(x, `${d.day} ${d.month} ${d.year}${pages > 1 ? `   (${n + 1}/${pages})` : ''}`, isDemo(meds) ? 260 : 70, 88, 42, { align: 'left', color: SOFT });
+    const d = urduDate(dateStr(new Date())); text(x, `${d.day} ${tr(d.month)} ${d.year}${pages > 1 ? `   (${n + 1}/${pages})` : ''}`, isDemo(meds) ? 260 : 70, 88, 42, { align: 'left', color: SOFT });
     let r = W - (W - (cols * cw + (cols - 1) * gap)) / 2;
     for (const [i, { s, list }] of g.entries()) {
-      const S = SLOTS[s]; const l = r - cw; const part = list.slice(n * per, (n + 1) * per);
+      const S = SLOTS[s]; const l = isEn() ? W - r : r - cw; const R = l + cw; const part = list.slice(n * per, (n + 1) * per);
       x.save(); x.beginPath(); x.roundRect(l, top, cw, room, 34); x.clip(); x.fillStyle = S.bg; x.fillRect(l, top, cw, HH); x.restore();
-      await pic(x, S.icon, r - 70, top + HH / 2, 84, S.ink); text(x, S.name, r - 135, top + HH / 2, 64, { color: S.ink, align: 'right' });
-      const t = p.times?.[s]?.t; if (t) text(x, clock12h(t), l + 40, top + HH / 2, 48, { color: S.ink, align: 'left', dir: 'ltr' });
+      await pic(x, S.icon, R - 70, top + HH / 2, 84, S.ink); const t = p.times?.[s]?.t; text(x, S.name, R - 135, top + HH / 2, 64, { color: S.ink, align: 'right', max: cw - (t ? 320 : 170) });
+      if (t) text(x, clock12h(t), l + 40, top + HH / 2, 48, { color: S.ink, align: 'left', dir: 'ltr' });
       for (const [k, m] of part.entries()) { const y = top + HH + k * RH; if (k) { x.fillStyle = LINE; x.fillRect(l + 20, y, cw - 40, 3); } await tallMed(x, m, s, p, l, y, cw, RH); }
       box(x, l, top, cw, room, { r: 34, stroke: S.bg, lw: 7 });
-      if (i < g.length - 1) arrow(x, l - gap / 2, top + room / 2, 'left');
-      r = l - gap;
+      if (i < g.length - 1) arrow(x, isEn() ? R + gap / 2 : l - gap / 2, top + room / 2, isEn() ? 'right' : 'left');
+      r -= cw + gap;
     }
     if (prn.length) {
       const y = H - PRN_H - 90; box(x, 60, y, W - 120, PRN_H - 20, { r: 34, stroke: SOFT, lw: 5, dash: [18, 12] });
@@ -165,9 +172,7 @@ async function tallMed(x, m, s, p, l, t, w, h) {
   const a = amount(m, s, p); const ph = Math.min(h * 0.56, w * 0.5); const r = l + w - 24;
   await photo(x, m, r - ph, t + 18, ph); await foodPic(x, m.food, l + (w - ph - 24) / 2, t + 18 + ph / 2, ph, w - ph - 50); mark(x, m, r - ph, t + 18);
   const cy = t + 18 + ph + (h - ph - 18) * (m.name ? 0.36 : 0.5); const z = Math.min((h - ph) * 0.46, 110);
-  const nw = text(x, numText(a), r, cy, z, { align: 'right', dir: 'ltr' });
-  const uw = Math.min(text(x, unitText(m, a), r - nw - 16, cy, z * 0.44, { align: 'right', max: w * 0.4 }), w * 0.4);
-  const left = w - nw - uw - 80; await pills(x, m, a, l + 20 + left / 2, cy, z * 0.8, left);
+  const left = w - amountText(x, m, a, r, cy, z, z * 0.44, w * 0.66) - 64; await pills(x, m, a, l + 20 + left / 2, cy, z * 0.8, left);
   if (m.name) text(x, m.name, l + w / 2, t + h - (h - ph) * 0.17, Math.min((h - ph) * 0.2, 40), { color: SOFT, max: w - 40 });
 }
 
@@ -209,15 +214,15 @@ export async function doctorSheet(meds, p, { logs, bp, sugar, pains }) {
   await ready();
   const W = 1654; const { c, x } = sheet(W, 5200); let y = 90; const R = W - 80; const L = 80;
   const head = (t) => { y += 22; x.fillStyle = GREEN; x.fillRect(L, y, W - 160, 76); text(x, t, R - 24, y + 38, 30, { color: '#fff', align: 'right' }); y += 104; };
-  text(x, p.name, R, y, 62, { align: 'right', max: 900 }); const d = urduDate(dateStr(new Date())); text(x, `${d.day} ${d.month} ${d.year}`, L, y, 34, { align: 'left', color: SOFT }); y += 70;
+  text(x, p.name, R, y, 62, { align: 'right', max: 900 }); const d = urduDate(dateStr(new Date())); text(x, `${d.day} ${tr(d.month)} ${d.year}`, L, y, 34, { align: 'left', color: SOFT }); y += 70;
   const info = [p.blood && `Blood group: ${p.blood}`, p.allergy && `Allergy: ${p.allergy}`].filter(Boolean).join('    '); if (info) { text(x, info, R, y, 32, { align: 'right', color: RED, max: W - 160, dir: 'ltr' }); y += 40; }
   const live = shown(meds); head(`سب دوائیں (${live.length})`);
   for (const m of live) {
     await photo(x, m, R - 92, y - 8, 92, 14);
     text(x, m.name || FORMS[m.form].name, R - 112, y + 20, 32, { align: 'right', max: 560 });
-    const ds = m.freq === 'prn' ? `ضرورت پر ${numText(m.prn)}` : slotsOf(p).filter((s) => dosesOf(m, p)[s] > 0).map((s) => `${SLOTS[s].name} ${numText(dosesOf(m, p)[s])}`).join('، ');
-    text(x, `${ds} ${unitText(m, 1)}، ${FOODS[m.food].name}`, R - 112, y + 68, 27, { align: 'right', bold: false, max: 760 });
-    text(x, [m.doctor, m.purpose.map((k) => PURPOSES[k]).join('، '), m.days ? `آخری دن ${lastDay(m)}` : 'ہمیشہ'].filter(Boolean).join('   '), L, y + 44, 26, { align: 'left', color: SOFT, max: 560 });
+    const ds = m.freq === 'prn' ? `${tr('ضرورت پر')} ${numText(m.prn)}` : slotsOf(p).filter((s) => dosesOf(m, p)[s] > 0).map((s) => `${tr(SLOTS[s].name)} ${numText(dosesOf(m, p)[s])}`).join(isEn() ? ', ' : '، ');
+    text(x, `${ds} ${unitText(m, 1)}${isEn() ? ', ' : '، '}${tr(FOODS[m.food].name)}`, R - 112, y + 68, 27, { align: 'right', bold: false, max: 760 });
+    text(x, [m.doctor, m.purpose.map((k) => tr(PURPOSES[k])).join(isEn() ? ', ' : '، '), m.days ? `${tr('آخری دن')} ${lastDay(m)}` : tr('ہمیشہ')].filter(Boolean).join('   '), L, y + 44, 26, { align: 'left', color: SOFT, max: 560 });
     y += 112;
   }
   head('پچھلے 30 دن: کتنی خوراکیں لی گئیں');
@@ -236,7 +241,7 @@ export async function doctorSheet(meds, p, { logs, bp, sugar, pains }) {
   if (!pains.length) { text(x, 'کچھ درج نہیں', R, y + 6, 28, { align: 'right', color: SOFT, bold: false }); y += 50; }
   for (const q of pains.slice(0, 6)) for (const [i, l] of wrap(x, `${i0(q)} ${q.text || '(آواز میں ریکارڈ ہے، فون پر سنیں)'}`, 28, W - 200).entries()) { text(x, l, R - (i ? 30 : 0), y + 8, 28, { align: 'right', bold: false }); y += 58; }
   head('ڈاکٹر سے پوچھیں');
-  for (const [i, q] of QUESTIONS.entries()) { text(x, `${i + 1}. ${q}`, R, y + 12, 32, { align: 'right' }); x.fillStyle = LINE; x.fillRect(L, y + 82, W - 160, 3); y += 108; }
+  for (const [i, q] of QUESTIONS.entries()) { text(x, `${i + 1}. ${tr(q)}`, R, y + 12, 32, { align: 'right' }); x.fillStyle = LINE; x.fillRect(L, y + 82, W - 160, 3); y += 108; }
   // Hamesha ek hi safha: zyada ho to poora safha chhota karke A4 mein.
   const A = 2339; const page = sheet(W, A); const k = Math.min(1, (A - 20) / (y + 30)); page.x.drawImage(c, 0, 0, W, y + 30, (W - W * k) / 2, 0, W * k, (y + 30) * k);
   if (isDemo(meds)) demoMark(page.x, W, A);

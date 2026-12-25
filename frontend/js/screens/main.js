@@ -13,6 +13,7 @@ export const lastPatient = () => db.patient(db.get('last')) ?? db.data.patients.
 
 screen('home', () => {
   const d = openDraft();
+  if (!db.get('loginseen') && !db.data.patients.length && !d) { go('login', true); return null; } // sirf pehli dafa
   return {
     title: 'پرائیویٹ ڈاکٹر',
     help: 'یہ ایپ دوا کی پرچی کو تصویر اور آواز والے کارڈ میں بدلتی ہے۔ نیا کارڈ بنانے کے لیے سب سے بڑا ہرا بٹن دبائیں۔',

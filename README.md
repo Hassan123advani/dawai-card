@@ -1,6 +1,6 @@
 # پرائیویٹ ڈاکٹر (Private Doctor)
 
-Angrezi parchi ko tasveer aur awaaz wale Urdu card mein badalne wali mobile website. Un mareezon ke liye jo parh nahi sakte.
+Urdu aur English mein chalti hai, aur chahein to Google se login. Angrezi parchi ko tasveer aur awaaz wale Urdu card mein badalne wali mobile website. Un mareezon ke liye jo parh nahi sakte.
 
 - **Website:** https://private-doctor-pk.vercel.app
 - **Guide:** [docs/GUIDE.md](docs/GUIDE.md) aur **research:** [docs/RESEARCH.md](docs/RESEARCH.md)

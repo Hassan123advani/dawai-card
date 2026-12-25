@@ -1,10 +1,11 @@
 import * as webpush from 'web-push';
+import { createAccounts, googleClient } from './accounts.js';
 import { createApp } from './app.js';
 import { firestoreStore } from './store-firestore.js';
 import { createWorker } from './worker.js';
 
 const env = process.env;
-const needed = ['FRONTEND_URL', 'FIREBASE_API_KEY', 'FIREBASE_PROJECT_ID', 'FIREBASE_USER', 'FIREBASE_PASSWORD', 'VAPID_PUBLIC_KEY', 'VAPID_PRIVATE_KEY', 'VAPID_SUBJECT'];
+const needed = ['FRONTEND_URL', 'FIREBASE_API_KEY', 'FIREBASE_PROJECT_ID', 'FIREBASE_USER', 'FIREBASE_PASSWORD', 'VAPID_PUBLIC_KEY', 'VAPID_PRIVATE_KEY', 'VAPID_SUBJECT', 'ACCOUNT_KEY'];
 const missing = needed.filter((k) => !env[k]);
 if (missing.length) { console.error(`Missing settings: ${missing.join(', ')}`); process.exit(1); }
 
@@ -24,7 +25,7 @@ async function push(sub, payload) {
 
 const store = await firestoreStore(env);
 const worker = createWorker({ store, push, log });
-const app = createApp({ store, worker, push, vapidPublicKey: env.VAPID_PUBLIC_KEY, origins: env.FRONTEND_URL.split(',').map((s) => s.trim()), log });
+const app = createApp({ store, worker, push, accounts: createAccounts({ store, key: env.ACCOUNT_KEY }), google: googleClient(env.FIREBASE_API_KEY, log), vapidPublicKey: env.VAPID_PUBLIC_KEY, origins: env.FRONTEND_URL.split(',').map((s) => s.trim()), log });
 
 const tick = () => worker.tick().catch((e) => log('tick_failed', { error: e.message }));
 await worker.syncWake().catch((e) => log('wake_failed', { error: e.message }));

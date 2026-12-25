@@ -11,7 +11,7 @@ const same = (a, b) => a.length === b.length && timingSafeEqual(Buffer.from(a), 
 const DAY = 86_400_000;
 const MAX_WATCHERS = 6;
 
-export function createApp({ store, worker, push, vapidPublicKey, origins, log, limits = true, clock = Date.now }) {
+export function createApp({ store, worker, accounts, google, push, vapidPublicKey, origins, log, limits = true, clock = Date.now }) {
   const app = express();
   app.set('trust proxy', 1);
   app.disable('x-powered-by');
@@ -137,6 +137,21 @@ export function createApp({ store, worker, push, vapidPublicKey, origins, log, l
     res.status(204).end();
   });
 
+  /* Google login: marzi se. Baghair login ke bhi sab kuch chalta hai. */
+  const ours = (v) => { let u; try { u = new URL(v); } catch { u = null; } if (!u || !origins.includes(u.origin) || u.pathname !== '/') throw new ApiError(400, 'VALIDATION_FAILED', 'address is not ours'); return u; };
+  app.post('/api/auth/google/start', strict, async (req, res) => res.json(await google.start(`${ours(req.body?.returnTo).origin}/`)));
+  app.post('/api/auth/google/finish', strict, async (req, res) => {
+    const { callback, sessionId } = req.body ?? {};
+    if (typeof callback !== 'string' || callback.length > 4000 || typeof sessionId !== 'string' || !/^[\w-]{8,200}$/.test(sessionId)) throw new ApiError(400, 'VALIDATION_FAILED', 'login answer is invalid');
+    const { googleId, name, email } = await google.finish(ours(callback).href, sessionId);
+    res.json({ ...(await accounts.login(googleId)), name, email });
+  });
+  const member = async (req, _res, next) => { req.member = await accounts.check(req.headers.authorization); next(); };
+  app.get('/api/account', member, (req, res) => res.json({ code: accounts.code(req.member) }));
+  app.put('/api/account/code', strict, member, async (req, res) => res.json({ code: await accounts.setCode(req.member, req.body?.code) }));
+  app.post('/api/account/logout', member, async (req, res) => { await accounts.logout(req.member); res.status(204).end(); });
+  app.delete('/api/account', strict, member, async (req, res) => { await accounts.remove(req.member); res.status(204).end(); });
+
   // Backup phone par hi lock hota hai. Yahan sirf band data aata hai, chaabi kabhi nahi aati.
   const backupId = (req) => check.hex64(req.params.id, 'id');
   const writeKey = (req) => sha(check.hex64(req.headers['x-write-key'], 'write key'));
@@ -147,14 +162,18 @@ export function createApp({ store, worker, push, vapidPublicKey, origins, log, l
     const data = check.cipherText(req.body?.data);
     const old = await store.getBackupMeta(id);
     if (old && !same(old.writeHash, writeHash)) throw new ApiError(404, 'NOT_FOUND', 'backup not found');
+    const { stamp = null, bases } = req.body;
+    if (stamp !== null && !/^[\w-]{8,64}$/.test(stamp)) throw new ApiError(400, 'VALIDATION_FAILED', 'stamp is invalid');
+    // Doosre phone ka naya backup chupke se na mite: bhejne wala bataye ke us ne aakhri kaunsa dekha tha.
+    if (old && Array.isArray(bases) && !bases.includes(old.stamp ?? null)) throw new ApiError(409, 'NEWER_BACKUP', 'another phone saved a newer backup');
     const updatedAt = clock();
-    await store.putBackup(id, { writeHash, updatedAt }, data);
+    await store.putBackup(id, { writeHash, updatedAt, stamp }, data);
     res.json({ updatedAt });
   });
   app.get('/api/backup/:id', strict, async (req, res) => {
     const b = await store.getBackup(backupId(req));
     if (!b) throw new ApiError(404, 'NOT_FOUND', 'backup not found');
-    res.json({ data: b.data, updatedAt: b.updatedAt });
+    res.json({ data: b.data, updatedAt: b.updatedAt, stamp: b.stamp ?? null });
   });
   app.delete('/api/backup/:id', strict, async (req, res) => {
     const id = backupId(req);

@@ -30,7 +30,9 @@ export async function set(k, v) {
   if (v === null || v === undefined) { delete data.kv[k]; await wrap(store('kv', 'readwrite').delete(k)); return; }
   data.kv[k] = v; await wrap(store('kv', 'readwrite').put({ id: k, v }));
 }
-async function save(name, row) { await wrap(store(name, 'readwrite').put(row)); }
+let touch = () => {};
+export const onTouch = (fn) => { touch = fn; };
+async function save(name, row) { await wrap(store(name, 'readwrite').put(row)); touch(); }
 function putIn(list, row) { const i = list.findIndex((r) => r.id === row.id); if (i < 0) list.push(row); else list[i] = row; }
 
 /* mareez aur dawaiyan */
@@ -60,12 +62,12 @@ export async function restorePatient(kept) {
 
 /* li, chhooti */
 export async function saveLog(row) { data.logs.set(row.id, row); await save('logs', row); }
-export async function dropLog(id) { data.logs.delete(id); await wrap(store('logs', 'readwrite').delete(id)); }
+export async function dropLog(id) { data.logs.delete(id); await wrap(store('logs', 'readwrite').delete(id)); touch(); }
 
 /* baqi sab: bp, sugar, takleef, report, bacha, kharcha */
 export const items = (type, pid) => data.items.filter((i) => i.type === type && (!pid || i.patientId === pid)).sort((a, b) => b.at - a.at);
 export async function saveItem(type, row) { const r = { id: uid(), at: Date.now(), ...row, type }; putIn(data.items, r); await save('items', r); return r; }
-export async function dropItem(id) { data.items = data.items.filter((i) => i.id !== id); await wrap(store('items', 'readwrite').delete(id)); }
+export async function dropItem(id) { data.items = data.items.filter((i) => i.id !== id); await wrap(store('items', 'readwrite').delete(id)); touch(); }
 
 /* photo aur awaaz */
 const urls = new Map();
@@ -90,7 +92,7 @@ export async function tidy() {
 /* backup */
 const toB64 = async (b) => { const u = new Uint8Array(await b.arrayBuffer()); let s = ''; for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode(...u.subarray(i, i + 32768)); return btoa(s); };
 const fromB64 = (s, type) => new Blob([Uint8Array.from(atob(s), (c) => c.charCodeAt(0))], { type });
-const PRIVATE = ['mode', 'device', 'outbox', 'rung', 'cloudcode'];
+const PRIVATE = ['mode', 'device', 'outbox', 'rung', 'cloudcode', 'cloudat', 'account', 'sync', 'dirty', 'clash', 'loginseen', 'mausam', 'invite'];
 export async function exportAll({ clips = true } = {}) {
   const blobs = [];
   for (const r of await wrap(store('blobs').getAll())) if (clips || !r.id.startsWith('clip:')) blobs.push({ id: r.id, type: r.blob.type, d: await toB64(r.blob) });
@@ -114,7 +116,7 @@ export async function wipe() {
 
 const watchers = [];
 export const onChange = (fn) => watchers.push(fn);
-function changed() { for (const fn of watchers) fn(); }
+function changed() { for (const fn of watchers) fn(); touch(); }
 
 /* demo card: farzi naam, farzi mareez */
 export function demoMeds() {

@@ -1,6 +1,7 @@
 // Screens ka raasta, neeche-oopar ke hisse aur tap sunna.
 import * as db from './db.js';
 import * as voice from './voice.js';
+import { isEn, setLang, t } from './i18n.js';
 import { $, dismissLayer, html, hydrate, ic, raw, speak, staleToast, toast } from './ui.js';
 
 const screens = {};
@@ -28,10 +29,10 @@ export async function render({ keep = false } = {}) {
   now = def; const y = scrollY;
   const pm = db.get('pm', false); document.body.classList.toggle('pm', pm);
   document.body.classList.toggle('mareez', Boolean(def.bare)); $('#app').classList.toggle('wide-home', name === 'home');
-  document.title = def.title ? `${def.title} | پرائیویٹ ڈاکٹر` : 'پرائیویٹ ڈاکٹر';
+  document.title = def.title && def.title !== 'پرائیویٹ ڈاکٹر' ? `${t(String(def.title))} | ${t('پرائیویٹ ڈاکٹر')}` : t('پرائیویٹ ڈاکٹر');
   const top = $('#top'); top.hidden = Boolean(def.bare);
   if (pm) top.dataset.p = 'Visibility: jagah, qadam aur awaaz hamesha oopar'; else delete top.dataset.p;
-  top.innerHTML = String(html`<div class="top-r">${name === 'home' ? html`<span></span>` : html`<button type="button" class="rnd" data-act="_back" aria-label="واپس">${ic('peeche')}</button>`}<h1>${def.title}</h1><button type="button" class="rnd speak" data-act="_help" aria-label="یہ صفحہ سنیں">${ic('sunein')}</button></div>
+  top.innerHTML = String(html`<div class="top-r">${name === 'home' || name === 'login' ? html`<button type="button" class="rnd lang" data-act="_lang" aria-label="${isEn() ? 'اردو میں دیکھیں' : 'English'}"><bdi>${isEn() ? 'اردو' : 'EN'}</bdi></button>` : html`<button type="button" class="rnd" data-act="_back" aria-label="واپس">${ic('peeche')}</button>`}<h1>${def.title}</h1><button type="button" class="rnd speak" data-act="_help" aria-label="یہ صفحہ سنیں">${ic('sunein')}</button></div>
     ${def.step ? html`<div class="steps"><span>قدم <bdi>${def.step}/3</bdi></span><ol aria-hidden="true">${[1, 2, 3].map((i) => html`<li class="${i <= def.step ? 'on' : ''}"></li>`)}</ol>${def.sub ? html`<span>${def.sub}</span>` : ''}</div>` : ''}`);
   const view = $('#view'); view.innerHTML = String(html`${def.body}${pm && def.p ? html`<div class="pm-list"><b>Is screen ke design principles</b><ul>${def.p.map((t) => html`<li>${t}</li>`)}</ul></div>` : ''}`);
   const foot = $('#foot'); foot.innerHTML = String(def.foot ?? ''); if (pm && def.foot) foot.dataset.p = 'Consistency + Affordance: agla button hamesha yahin, ubhra hua'; else delete foot.dataset.p;
@@ -48,7 +49,7 @@ export const refresh = () => { if (pressing) { waiting ??= new Promise((ok) => {
 /** Lambi baat (poora card): screen badle to ruk jaye. */
 export async function talk(list, onStart) { longTalk = true; return voice.say(list, onStart); }
 
-const SILENT = new Set(['_help', '_back', 'sunein', 'rec', 'bajao', 'bolo']);
+const SILENT = new Set(['_help', '_back', '_lang', 'sunein', 'rec', 'bajao', 'bolo']);
 document.addEventListener('click', async (e) => {
   voice.wakeSound();
   const el = e.target.closest('[data-act],a.door,a.btn');
@@ -58,6 +59,7 @@ document.addEventListener('click', async (e) => {
   if (!act) return;
   if (act === '_back') { now?.back ? now.back() : back(); return; }
   if (act === '_help') { help(); return; }
+  if (act === '_lang') { await db.set('lang', isEn() ? 'ur' : 'en'); setLang(db.get('lang')); render(); return; }
   try { await now?.on?.[act]?.(el.dataset, el, e); } catch (err) { console.error(err); toast('یہ کام نہیں ہوا۔ دوبارہ دبائیں۔', { kind: 'bad' }); }
 });
 document.addEventListener('input', (e) => { if (e.target.name && !e.target.closest('#layer')) now?.input?.(e.target.name, e.target.value, e.target); });

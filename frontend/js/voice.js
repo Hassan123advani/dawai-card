@@ -1,5 +1,6 @@
 // Awaaz ki tarteeb: helper ki recording, phir hamare clips, phir phone ki Urdu voice. Hindi ya English voice se Urdu kabhi nahi.
 import * as db from './db.js';
+import { isEn, t } from './i18n.js';
 
 let audio; let stopNow = () => {}; let turn = 0;
 const files = new Map();
@@ -7,7 +8,8 @@ let voices = [];
 const readVoices = () => { voices = globalThis.speechSynthesis?.getVoices() ?? []; };
 readVoices();
 globalThis.speechSynthesis?.addEventListener?.('voiceschanged', readVoices);
-const urdu = () => voices.find((v) => /^ur([-_]|$)/i.test(v.lang));
+// Har zuban apni hi voice se: Urdu sirf Urdu voice, English sirf English voice.
+const pickVoice = () => (isEn() ? voices.find((v) => /^en[-_](PK|GB|IN)/i.test(v.lang)) ?? voices.find((v) => /^en([-_]|$)/i.test(v.lang)) : voices.find((v) => /^ur([-_]|$)/i.test(v.lang)));
 
 async function clipUrl(name) {
   if (!name) return null;
@@ -28,7 +30,7 @@ function play(url) {
   });
 }
 function tts(text) {
-  const v = urdu();
+  const v = pickVoice(); text = t(text);
   if (!v) return Promise.resolve(false);
   return new Promise((ok) => {
     const u = new SpeechSynthesisUtterance(text);
@@ -42,14 +44,14 @@ function tts(text) {
   });
 }
 export function stop() { turn++; stopNow(); globalThis.speechSynthesis?.cancel(); }
-export const hasUrdu = () => Boolean(urdu());
+export const hasVoice = () => Boolean(pickVoice());
 
 /** Ek jumla. Ek bhi clip kam ho to adhoora nahi chalta, seedha phone ki Urdu voice par jata hai. */
 async function one({ voice, clips = [], text }, mine) {
   const rec = await db.url(voice);
   if (mine !== turn) return false;
   if (rec) return play(rec);
-  if (clips.length) {
+  if (clips.length && !isEn()) { // clips Urdu mein hain
     const list = await Promise.all(clips.map(clipUrl));
     if (mine !== turn) return false;
     if (list.every(Boolean)) { for (const u of list) if (mine !== turn || !(await play(u))) return false; return true; }

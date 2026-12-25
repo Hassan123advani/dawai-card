@@ -1,5 +1,6 @@
 import test, { after, before } from 'node:test';
 import assert from 'node:assert/strict';
+import { createAccounts, googleClient } from '../src/accounts.js';
 import { createApp } from '../src/app.js';
 import { memoryStore } from '../src/store-memory.js';
 import { toUtc } from '../src/time.js';
@@ -13,7 +14,18 @@ const store = memoryStore();
 const log = () => {};
 const clock = () => now;
 const worker = createWorker({ store, push, log, clock });
-const app = createApp({ store, worker, push, log, clock, limits: false, vapidPublicKey: 'pub', origins: ['https://ok.example'] });
+// Google ki jagah: 'code=ali' wala URL ali ka login hai
+const googleCalls = [];
+const fakeGoogle = async (url, { body }) => {
+  const b = JSON.parse(body); const m = url.split(':').pop(); googleCalls.push(m);
+  const ok = (j, status = 200) => ({ ok: status < 400, status, json: async () => j });
+  if (m === 'createAuthUri') return ok({ authUri: `https://accounts.google.com/o/oauth2/auth?redirect_uri=${encodeURIComponent(b.continueUri)}`, sessionId: 'session-12345' });
+  if (m === 'delete') return ok({});
+  const who = new URL(b.requestUri).searchParams.get('code');
+  return who === 'ghalat' || b.sessionId !== 'session-12345' ? ok({ error: { message: 'INVALID_IDP_RESPONSE' } }, 400) : ok({ providerId: 'google.com', federatedId: `https://accounts.google.com/${who}`, idToken: 't', displayName: who, email: `${who}@example.com` });
+};
+const accounts = createAccounts({ store, key: 'ab'.repeat(32), clock });
+const app = createApp({ accounts, google: googleClient('k', log, fakeGoogle), store, worker, push, log, clock, limits: false, vapidPublicKey: 'pub', origins: ['https://ok.example'] });
 let base; let server;
 before(() => new Promise((r) => { server = app.listen(0, () => { base = `http://127.0.0.1:${server.address().port}`; r(); }); }));
 after(() => server.close());
@@ -92,6 +104,47 @@ test('backup: sirf chaabi wala badal ya mita sakta hai', async () => {
   assert.equal((await call('DELETE', `/api/backup/${id}`, null, { 'x-write-key': 'c'.repeat(64) })).status, 404);
   assert.equal((await call('DELETE', `/api/backup/${id}`, null, key)).status, 204);
   assert.equal((await call('GET', `/api/backup/${id}`)).status, 404);
+});
+
+const login = (who, extra = {}) => call('POST', '/api/auth/google/finish', { callback: `https://ok.example/?state=s&code=${who}`, sessionId: 'session-12345', ...extra });
+const as = (r) => ({ authorization: `Bearer ${r.body.token}` });
+
+test('login sirf hamare pate par, ghalat jawab par 401', async () => {
+  assert.equal((await call('POST', '/api/auth/google/start', { returnTo: 'https://evil.example/' })).status, 400);
+  const s = await call('POST', '/api/auth/google/start', { returnTo: 'https://ok.example/' });
+  assert.match(s.body.url, /^https:\/\/accounts\.google\.com\//);
+  assert.equal((await login('ghalat')).status, 401);
+  assert.equal((await login('ali', { sessionId: 'kisi-aur-ka' })).status, 401);
+  assert.equal((await login('ali', { callback: 'https://evil.example/?code=ali' })).status, 400);
+});
+test('wohi account doosre phone par wohi code, doosra banda alag', async () => {
+  const code = 'ABCD-EFGH-JKLM-NPQR-STUV';
+  const one = await login('ali'); assert.equal(one.body.code, null);
+  assert.equal((await call('PUT', '/api/account/code', { code }, as(one))).body.code, code);
+  const two = await login('ali'); assert.equal(two.body.code, code);
+  assert.equal((await call('PUT', '/api/account/code', { code: 'ZZZZ-ZZZZ-ZZZZ-ZZZZ-ZZZZ' }, as(two))).body.code, code, 'pehla code hi rehta hai');
+  assert.equal((await login('sara')).body.code, null);
+  const id = one.body.token.split('.')[0]; const saved = JSON.stringify(await store.getAccount(id));
+  assert.ok(!saved.includes(code) && !saved.includes('ali') && !saved.includes(one.body.token.split('.')[1]), 'code, naam, email aur token khule nahi pare');
+  assert.ok(googleCalls.includes('delete'), 'Firebase wala naam aur email bhi mita');
+});
+test('logout ke baad token bekar, purana session khatam', async () => {
+  const r = await login('omar'); const r2 = await login('omar');
+  assert.equal((await call('POST', '/api/account/logout', {}, as(r))).status, 204);
+  assert.equal((await call('GET', '/api/account', null, as(r))).status, 401);
+  assert.equal((await call('GET', '/api/account', null, as(r2))).status, 200);
+  assert.equal((await call('GET', '/api/account', null, { authorization: `Bearer ${r2.body.token}x` })).status, 401);
+  now += 181 * 86400000; assert.equal((await call('GET', '/api/account', null, as(r2))).status, 401); now -= 181 * 86400000;
+  assert.equal((await call('DELETE', '/api/account', null, as(r2))).status, 204);
+  assert.equal((await call('GET', '/api/account', null, as(r2))).status, 401);
+});
+test('doosre phone ka naya backup chupke se nahi mitta', async () => {
+  const url = `/api/backup/${'d'.repeat(64)}`; const key = { 'x-write-key': 'e'.repeat(64) }; const data = 'QUJD'.repeat(20); const put = (stamp, bases) => call('PUT', url, { data, stamp, bases }, key);
+  assert.equal((await put('phone-a-1', [])).status, 200);
+  assert.equal((await put('phone-b-1', [])).body.error.code, 'NEWER_BACKUP');
+  assert.equal((await put('phone-b-1', ['phone-a-1'])).status, 200);
+  assert.equal((await put('phone-a-2', ['phone-a-1'])).status, 409);
+  assert.equal((await put('phone-a-2', undefined)).status, 200, 'user khud kahe to badal sakta hai');
 });
 
 test('CORS sirf apni website ko', async () => {

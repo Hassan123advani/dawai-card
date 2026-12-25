@@ -2,7 +2,7 @@
 const copy = (v) => (v === undefined ? undefined : structuredClone(v));
 
 export function memoryStore() {
-  const devices = new Map(); const invites = new Map(); const backups = new Map();
+  const devices = new Map(); const invites = new Map(); const backups = new Map(); const accounts = new Map();
   let wake;
   return {
     async createDevice(id, doc) { devices.set(id, copy(doc)); },
@@ -21,7 +21,10 @@ export function memoryStore() {
     getWake: () => wake,
     async putInvite(code, doc) { if (invites.has(code) && invites.get(code).exp > Date.now()) return false; invites.set(code, copy(doc)); return true; },
     async takeInvite(code) { const d = invites.get(code); invites.delete(code); return copy(d) ?? null; },
-    async getBackupMeta(id) { const b = backups.get(id); return b ? { writeHash: b.writeHash, updatedAt: b.updatedAt } : null; },
+    async getAccount(id) { return copy(accounts.get(id)) ?? null; },
+    async upsertAccount(id, fn) { const next = fn(copy(accounts.get(id)) ?? null); if (next) accounts.set(id, copy(next)); return copy(accounts.get(id)); },
+    async deleteAccount(id) { accounts.delete(id); },
+    async getBackupMeta(id) { const b = backups.get(id); return b ? { writeHash: b.writeHash, updatedAt: b.updatedAt, stamp: b.stamp } : null; },
     async putBackup(id, meta, data) { backups.set(id, { ...meta, data }); },
     async getBackup(id) { return copy(backups.get(id)) ?? null; },
     async deleteBackup(id) { backups.delete(id); },
