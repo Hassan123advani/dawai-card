@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="ur-Latn"><head><meta charset="utf-8"><title>Dawai Card report</title>
+<meta name="claude:search" content="Report page for Dawai Card, an Urdu picture-and-voice medicine card website. Shows screenshots, the health problems it answers with sources, where each of 8 design principles appears, how reminders are automated, test results and limits. White page with four time-of-day colour fields. Also a project report or case study.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;600;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#101a15);--ink:light-dark(#14231c,#eef5f1);--soft:light-dark(#46564d,#b5c6bd);--line:light-dark(#c9d8d0,#33463c);--green:light-dark(#0b6b4f,#5cc7a2)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}html{scroll-padding-top:24px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 Lexend,system-ui,sans-serif;overflow-x:clip}
+.in{max-width:1180px;margin:auto;padding:0 20px}h1,h2,p,ol,ul{margin:0}
+h1{font-size:clamp(32px,5vw,52px);line-height:1.08;font-weight:800;text-wrap:balance}h2{font-size:clamp(25px,3.4vw,34px);line-height:1.15;font-weight:800;margin-bottom:22px;text-wrap:balance}
+a{color:var(--green)}p{max-width:66ch}:focus-visible{outline:3px solid #1d6fe0;outline-offset:3px}
+.hero{background:#ffc93c;color:#14231c}.hero .in{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:36px;align-items:end;padding-top:48px}
+.hero p{margin:18px 0 24px;font-size:18px}.hero div>div{padding-bottom:48px}
+.go{display:inline-block;background:#0b6b4f;color:#fff;text-decoration:none;font-weight:600;padding:14px 22px;border-radius:14px;margin:0 10px 10px 0}.go.b{background:#fff;color:#0b6b4f}
+.ph{display:flex;gap:18px;justify-content:center;align-items:flex-end;overflow:hidden;height:100%;max-height:520px}
+.ph img{width:min(47%,250px);border-radius:26px 26px 0 0;border:6px solid #14231c;border-bottom:0;display:block;align-self:flex-start}.ph img+img{margin-top:54px}
+section{padding:56px 0}
+.map{list-style:none;padding:0;display:grid}.map li{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:6px 32px;padding:18px 0;border-top:2px solid var(--line)}
+.map b{display:block;font-size:19px;line-height:1.35}.map span{color:var(--soft);font-size:16px}
+.night{background:#1d2b64;color:#fff}.night a{color:#ffc93c}.flow{list-style:none;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px}
+.flow li{border-top:6px solid #ffc93c;padding-top:14px}.flow b{display:block;font-size:19px;margin-bottom:4px}
+.pr{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:40px;align-items:start}.pr img{width:100%;border-radius:18px;border:2px solid var(--line)}
+dl{margin:0;display:grid;grid-template-columns:minmax(0,190px) minmax(0,1fr)}dt,dd{padding:12px 0;border-top:2px solid var(--line);margin:0}dt{font-weight:600}
+.eve{background:#b02e74;color:#fff}.nums{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px;margin-bottom:24px}.nums b{display:block;font-size:44px;line-height:1.1;font-weight:800}
+.lim{padding-left:20px;display:grid;gap:10px;max-width:72ch}
+@media(max-width:760px){.hero .in,.pr{grid-template-columns:minmax(0,1fr)}.hero div>div{padding-bottom:0}.map li{grid-template-columns:minmax(0,1fr)}.flow,.nums{grid-template-columns:repeat(2,minmax(0,1fr))}dl{grid-template-columns:minmax(0,1fr)}dd{border:0;padding-top:0}dt{padding-bottom:2px}.pr img{max-width:300px;margin:auto}}
+</style></head><body>
+<header class="hero"><div class="in"><div><h1>Jo parh nahi sakta, wo bhi jaan le ke kaunsi goli kab leni hai</h1><p>Dawai Card angrezi parchi ko tasveer, rang aur awaaz wale Urdu card mein badalta hai. Website, backend aur database teeno live hain.</p><a class="go" href="https://dawai-card.vercel.app">Website kholein</a><a class="go b" href="https://github.com/Hassan123advani/dawai-card">Code dekhein</a></div>
+<div class="ph"><img src="mareez.jpg" alt="Mareez mode: badi photo, ginti, khane ka nishan aur sirf 4 button"><img src="card.jpg" alt="Mareez ka card subah se raat tak"></div></div></header>
+<section><div class="in"><h2>Karachi aur Pakistan ke masail, aur app mein un ka hal</h2><ul class="map" id="map"></ul></div></section>
+<section class="night"><div class="in"><h2>Yaad dehani khud chalti hai, dawai ka naam phone se bahar nahi jata</h2><ol class="flow"><li><b>Waqt</b>Phone backend ko sirf waqt deta hai, jaise subah 8 baje.</li><li><b>Paigham</b>App band ho tab bhi waqt par notification aati hai.</li><li><b>Dobara</b>15 minute tak "Le li" na dabe to ek dafa phir.</li><li><b>Ghar wale</b>Phir bhi na li to beti ya bete ke phone par khabar.</li></ol></div></section>
+<section><div class="in"><h2>8 design principles kahan hain</h2><div class="pr"><img src="pm.jpg" alt="Project mode mein har hisse par design principle ka label"><dl id="pr"></dl></div></div></section>
+<section class="eve"><div class="in"><h2>Live website par kya jaancha gaya</h2><div class="nums"><div><b>31</b>hisaab aur backend ke test pass</div><div><b>3</b>screen size: 320, 360, 390px</div><div><b>50</b>screens, WCAG AA ki khaami 0</div><div><b>56px</b>se chhota koi button nahi</div></div><p>Card banane se mareez mode tak poora safar, asli notification, ghar wale ka jurna, QR scan, offline chalna, aur naye phone par backup wapas lana: sab live site par computer ke Chrome mein chala kar dekha.</p></div></section>
+<section><div class="in"><h2>Jo abhi baqi hai ya mumkin nahi</h2><ul class="lim"><li>Asal mareez ke saath test nahi hua. "2 minute" aur "10 second" wale maqasid logon par naapne hain.</li><li>Asli Android aur iPhone par camera, barcode, WhatsApp aur print ek dafa haath se dekhne hain.</li><li>40 awaaz ke clips team ne record karne hain. Tab tak phone ki Urdu awaaz ya helper ki recording chalti hai.</li><li>iPhone par notification sirf tab aati hai jab app Home Screen par lagi ho.</li><li>App dawai, miqdar ya waqt kabhi khud nahi batati. Ye doctor ka kaam hai.</li></ul></div></section>
+<script>{
+const m=[["Parchi samajh nahi aati","Aga Khan University ki team: andazan 6 mein se 1 mareez dawai theek leta hai","https://doi.org/10.1186/s13063-016-1244-1","Tasveer aur rang wala card, awaaz, 3 sawal ka test"],
+["Sirf yaad dehani kaafi nahi","Karachi ka Talking Rx trial: phone par awaaz aur SMS se farq sabit nahi hua","https://doi.org/10.1371/journal.pone.0197671","Yaad dehani ke saath ghar walon ko khabar, chart aur doctor ka safha"],
+["Khud se antibiotic lena","Karachi ke 6 universities ke students mein 47.6%","https://pmc.ncbi.nlm.nih.gov/articles/PMC4320599/","Course ki ginti, aakhri din par dawai khud band"],
+["Naqli dawai","DRAP ki sarkari app Mehfooz Dawa","https://www.app.com.pk/domestic/mehfooz-dawa-app-strengthens-medicines-verification-system/","Sarkari app ki rehnumai, expiry ka laal nishan"],
+["Sugar","Baligh logon mein 31.4%, duniya mein sab se zyada","https://diabetesatlas.org/data-by-location/country/pakistan","Sugar aur BP ke number, doctor ke liye 1 safha"],
+["Dengue","Sindh mein 2025 mein 11,763 case","https://www.dawn.com/news/1953945","Kab foran hospital jana hai, sab se oopar"],
+["Teeke chhoot jana","15 mahine tak 6 dafa jana hota hai","https://www.epi.gov.pk/immunization-schedule/","Paidaish ki tareekh se saari tareekhein khud"],
+["Khoon, garmi, dast, hamal, kutta katna","WHO aur SIEHS ki hidayat","https://www.siehs.org/","Har ek ka alag aasan safha, 1122 aur 1123 par ek dabane se call"]];
+document.getElementById('map').innerHTML=m.map(([a,b,u,c])=>`<li><div><b>${a}</b><span>${b} (<a href="${u}">zariya</a>)</span></div><div>${c}</div></li>`).join('');
+const p=[["Visibility","Har qadam par Qadam 1/3 aur sawal ka number"],["Feedback","Le li dabate hi sabz tick aur waqt, bolte waqt dawai roshan"],["Affordance","Ubhre hue button jo dabane par neeche jate hain"],["Consistency","Subah, dopahar, shaam, raat ka rang form se sticker tak ek"],["Simplicity","Ek screen ek sawal, mareez mode mein sirf 4 button"],["Visual hierarchy","Pehle photo aur waqt, phir ginti, phir naam"],["Error prevention","Tasdeeq ke baghair card nahi, dawai do dafa nahi li ja sakti, wapas layein"],["Accessibility","20px se bari likhai, 2 size, rang ke saath nishan aur lafz"]];
+document.getElementById('pr').innerHTML=p.map(([a,b])=>`<dt>${a}</dt><dd>${b}</dd>`).join('');
+}</script></body></html>
