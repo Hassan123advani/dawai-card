@@ -101,7 +101,7 @@ export function Stock() {
         </div>
         <input
           className="input grow"
-          style={{ minWidth: '14rem' }}
+          style={{ minWidth: 'min(14rem, 100%)' }}
           type="search"
           value={q}
           onChange={(e) => setQ(e.target.value)}

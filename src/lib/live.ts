@@ -1,6 +1,6 @@
 import { seedPharmacy } from '../data/seed';
 import { applyAction, type Action } from './actions';
-import { StockError } from './inventory';
+import { holdActive, StockError } from './inventory';
 import { unpack } from './share';
 import { getState, isOnline, setCutOff, subscribe, update } from './state';
 import type { Hold, LiveState, PharmacyState, Sale } from './types';
@@ -80,6 +80,8 @@ async function exchange(): Promise<void> {
 
   const now = getState().live;
   if (now?.room !== live.room) return;
+  // An answer that was overtaken by a newer one. A phone never goes back in time.
+  if (answer.version < now.version) return;
   const verdicts = answer.verdicts ?? {};
   const news = answer.version !== now.version;
   if (news || answer.phones !== now.phones || sending.length) {
@@ -93,7 +95,7 @@ async function exchange(): Promise<void> {
           seededAt: answer.seededAt,
           base: answer.state ?? l.base,
           outbox: l.outbox.filter((p) => !(p.stamp.id in verdicts)),
-          verdicts: Object.fromEntries([...Object.entries(l.verdicts), ...Object.entries(verdicts)].slice(-30)),
+          verdicts: Object.fromEntries([...Object.entries(l.verdicts), ...Object.entries(verdicts)].slice(-60)),
         },
     );
     if (news || sending.length) update('pharmacy', () => project(getState().live!));
@@ -127,10 +129,11 @@ export function sync(): Promise<void> {
 
 /* ---------- Joining and leaving ---------- */
 
-async function enter(body: { op: 'create' } | { op: 'join'; room: string }): Promise<'ok' | 'gone' | 'busy'> {
+async function enter(body: { op: 'create' } | { op: 'join'; room: string }): Promise<'ok' | 'gone' | 'busy' | 'slow'> {
   try {
     const r = await post(body);
     if (r.status === 404 || r.status === 400) return 'gone';
+    if (r.status === 429) return 'slow';
     if (!r.ok) return 'busy';
     const a = (await r.json()) as Answer & { room: string; device: string; state: LiveState['base'] };
     setCutOff(false);
@@ -187,7 +190,8 @@ export interface Done {
 }
 
 /** Waits until the server has answered this change. */
-function answered(id: string): Promise<{ en: string; ru: string } | null | 'waiting'> {
+function answered(mine: LiveState['outbox'][number]): Promise<{ en: string; ru: string } | null | 'waiting'> {
+  const { id } = mine.stamp;
   return new Promise((resolve) => {
     const finish = (v: { en: string; ru: string } | null | 'waiting') => {
       stop();
@@ -197,7 +201,9 @@ function answered(id: string): Promise<{ en: string; ru: string } | null | 'wait
     const look = () => {
       const live = getState().live;
       if (!live) finish(null);
-      else if (!live.outbox.some((p) => p.stamp.id === id)) finish(live.verdicts[id] ?? null);
+      else if (id in live.verdicts) finish(live.verdicts[id]);
+      // Two tabs saved at the same moment and the other one won. Put it back. Sending it twice is harmless.
+      else if (!live.outbox.some((p) => p.stamp.id === id)) update('live', (l) => l && { ...l, outbox: [...l.outbox, mine] });
     };
     const stop = subscribe(look);
     const timer = window.setTimeout(() => finish('waiting'), PATIENCE + 1000);
@@ -206,12 +212,23 @@ function answered(id: string): Promise<{ en: string; ru: string } | null | 'wait
   });
 }
 
+/** An order whose answer never came. The store may have it, so asking again uses the same id and cannot place it twice. */
+let unsure: { asked: string; id: string } | null = null;
+
+/** Written down before the order leaves, so its tablets are counted at home even if the answer gets lost. */
+const remember = (hold?: Hold) =>
+  hold &&
+  update('patient', (p) =>
+    p.orders.some((o) => o.id === hold.id) ? p : { ...p, orders: [...p.orders, { id: hold.id, received: false }] },
+  );
+
 /** The one way to change anything at a store. Throws a StockError, in both languages, when it cannot be done. */
 export async function act(action: Action): Promise<Done> {
   const { live, pharmacy } = getState();
-  const id = newId();
   if (!live) {
+    const id = newId();
     const r = applyAction(pharmacy, action, { id, at: Date.now(), device: '' }, isOnline());
+    remember(r.hold);
     update('pharmacy', () => r.state);
     return { id, sale: r.sale, hold: r.hold };
   }
@@ -224,17 +241,25 @@ export async function act(action: Action): Promise<Done> {
       'Abhi stores se rabta nahi ho raha. Internet wapas aane par dobara try karein',
     );
   if (!online && needsServer) throw noLine();
+  const asked = JSON.stringify(action);
+  const before = unsure?.asked === asked ? unsure.id : null;
+  const arrived = before ? pharmacy.holds.find((h) => h.id.startsWith(`h-${before}-`)) : undefined;
+  if (before && arrived && holdActive(arrived, Date.now())) return { id: before, hold: arrived };
+  const id = before && !arrived ? before : newId();
 
   const stamp = { id, at: Date.now(), device: live.device };
   // Checked against what this phone knows first, so a mistake is caught without asking the server.
   const here = applyAction(pharmacy, action, stamp, online);
-  update('live', (l) => l && { ...l, outbox: [...l.outbox, { action, stamp: online ? stamp : { ...stamp, offline: true } }] });
+  remember(here.hold);
+  const mine = { action, stamp: online ? stamp : { ...stamp, offline: true } };
+  update('live', (l) => l && { ...l, outbox: [...l.outbox, mine] });
   update('pharmacy', () => here.state);
   if (!online) return { id, sale: here.sale, hold: here.hold };
 
-  const verdict = await answered(id);
+  const verdict = await answered(mine);
   if (verdict === 'waiting') {
     if (needsServer) {
+      unsure = { asked, id };
       update('live', (l) => l && { ...l, outbox: l.outbox.filter((p) => p.stamp.id !== id) });
       update('pharmacy', () => project(getState().live!));
       throw noLine();

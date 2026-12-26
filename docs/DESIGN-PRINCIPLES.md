@@ -18,6 +18,7 @@ The **Design labels** button at the top turns the labels on for any page. `npm r
 - Today: the next dose, its time and its button are the first thing on the page. Page: `/patient`. Add a practice prescription first, then open Today.
 - Adding a prescription: four numbered steps show where you are. Page: `/patient/add`. Open the page. The steps are at the top.
 - Store screen: online or offline, and how many changes are waiting, always in view. Page: `/store`. Turn on "Practice offline" in the dark bar.
+- Connected phones: a chip at the top shows how many are joined, and turns amber when the connection is lost. Page: `/live`. Press "Show my code" and join with a second phone.
 
 ![Visibility. The next dose, its time and its button come first.](screenshots/1-visibility-next-dose.png)
 

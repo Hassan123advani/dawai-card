@@ -4,7 +4,11 @@
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
   "regions": ["sin1"],
-  "functions": { "api/live.ts": { "maxDuration": 15 } },
+  "functions": {
+    "api/live.ts": { "maxDuration": 15 },
+    "api/cleanup.ts": { "maxDuration": 60, "experimentalTriggers": [{ "type": "schedule/v1beta" }] }
+  },
+  "schedules": { "cleanup": { "schedule": "0 22 * * *", "function": "api/cleanup" } },
   "redirects": [
     {
       "source": "/((?!sw\\.js).*)",

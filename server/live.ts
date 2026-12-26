@@ -19,6 +19,17 @@ const TRIES = 8;
 /** Phones asking at the same moment share one database read. */
 const FRESH_FOR = 700;
 
+/** The nightly cleanup. */
+export async function clearOld(rooms: RoomStore, now: number): Promise<number> {
+  let total = 0;
+  for (let round = 0; round < 20; round++) {
+    const n = await rooms.sweep(now - KEEP_DAYS * DAY);
+    total += n;
+    if (n < 100) break;
+  }
+  return total;
+}
+
 const reply = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
 
@@ -40,14 +51,16 @@ function limiter(most: number, per: number) {
 }
 
 export function liveHandler(rooms: RoomStore, clock = () => Date.now()) {
-  const mayCreate = limiter(20, 3_600_000);
+  // A whole class can share one address.
+  const mayCreate = limiter(60, 3_600_000);
   const mayJoin = limiter(300, 3_600_000);
   const maySync = limiter(6000, 60_000);
   const recent = new Map<string, { at: number; found: Found }>();
 
-  async function look(key: string, now: number): Promise<Found | null> {
+  async function look(key: string, since: number, now: number): Promise<Found | null> {
     const r = recent.get(key);
-    if (r && now - r.at < FRESH_FOR) return r.found;
+    // Several copies of this server can run at once. One may remember an older version than the phone already has.
+    if (r && now - r.at < FRESH_FOR && r.found.room.version >= since) return r.found;
     const found = await rooms.read(key);
     if (found) keep(key, found, now);
     else recent.delete(key);
@@ -114,7 +127,7 @@ export function liveHandler(rooms: RoomStore, clock = () => Date.now()) {
 
     if (!maySync(ip, now)) return reply(429, { error: 'slow' });
     if (!m.actions.length) {
-      const found = await look(key, now);
+      const found = await look(key, m.since, now);
       return found ? reply(200, { ...snapshot(found.room, m.since), verdicts: {} }) : gone();
     }
 
@@ -130,8 +143,8 @@ export function liveHandler(rooms: RoomStore, clock = () => Date.now()) {
           verdicts[stamp.id] = null;
           continue;
         }
-        // A bill made offline keeps its own time, within reason. An order's two hours always start on the server's clock.
-        const when = action.type === 'hold' ? at : Math.min(at, Math.max(stamp.at, at - 3 * DAY));
+        // The server's clock counts, because a phone's clock can be wrong. Only what was done offline keeps its own time, within reason.
+        const when = stamp.offline ? Math.min(at, Math.max(stamp.at, at - 3 * DAY)) : at;
         try {
           state = { ...applyAction(state, action, stamp, true, when).state, queue: [] };
           if (action.type === 'reset') seededAt = when;
@@ -154,11 +167,8 @@ export function liveHandler(rooms: RoomStore, clock = () => Date.now()) {
   return async (request: Request): Promise<Response> => {
     if (request.method !== 'POST') return reply(405, { error: 'method' });
     const origin = request.headers.get('origin');
-    if (
-      origin &&
-      new URL(origin).host !== (request.headers.get('x-forwarded-host') ?? request.headers.get('host') ?? new URL(request.url).host)
-    )
-      return reply(403, { error: 'origin' });
+    const host = request.headers.get('x-forwarded-host') ?? request.headers.get('host') ?? new URL(request.url).host;
+    if (origin && origin !== `https://${host}` && origin !== `http://${host}`) return reply(403, { error: 'origin' });
     const raw = await request.text();
     if (raw.length > BIGGEST) return reply(413, { error: 'size' });
     let body: unknown;

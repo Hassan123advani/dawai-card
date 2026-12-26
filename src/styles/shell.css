@@ -10,6 +10,7 @@
   z-index: 30;
   background: var(--paper);
   border-bottom: 1px solid var(--line);
+  container: topbar / inline-size;
 }
 .topbar-in {
   max-width: 82rem;
@@ -165,6 +166,7 @@ main:focus {
   padding: 1.75rem 1.25rem 3.5rem;
   display: grid;
   gap: 1.5rem;
+  grid-template-columns: minmax(0, 1fr);
   align-content: start;
 }
 .page.narrow {
@@ -210,25 +212,6 @@ main:focus {
 }
 
 @media (max-width: 900px) {
-  .roles,
-  .top-tools {
-    display: none;
-  }
-  .menu-btn {
-    display: inline-flex;
-  }
-  .live-chip {
-    margin-left: auto;
-  }
-  .live-chip .more {
-    display: none;
-  }
-  .live-chip + .menu-btn {
-    margin-left: 0;
-  }
-  .topbar-in:has(.live-chip) .brand .ur {
-    display: none;
-  }
   .topbar-in {
     padding-block: 0.4rem;
   }
@@ -280,6 +263,51 @@ main:focus {
     padding-bottom: 5.6rem;
   }
 }
+/* The header is measured in rem, not in pixels, so bigger text moves things into the menu earlier. */
+@container topbar (max-width: 53rem) {
+  .roles,
+  .top-tools {
+    display: none;
+  }
+  .menu-btn {
+    display: inline-flex;
+  }
+}
+/* Connected phones add a chip, so there is less room. */
+@container topbar (max-width: 62rem) {
+  .topbar-in:has(.live-chip) :is(.roles, .top-tools) {
+    display: none;
+  }
+  .topbar-in:has(.live-chip) .menu-btn {
+    display: inline-flex;
+    margin-left: 0;
+  }
+  .live-chip {
+    margin-left: auto;
+  }
+  .live-chip .more {
+    display: none;
+  }
+}
+@container topbar (max-width: 29rem) {
+  .topbar-in {
+    padding-inline: 0.9rem;
+  }
+  .topbar-in:has(.live-chip) .brand .ur {
+    display: none;
+  }
+}
+@container topbar (max-width: 22.6rem) {
+  .topbar-in:has(.live-chip) .brand .name {
+    display: none;
+  }
+}
+@container topbar (max-width: 20rem) {
+  .brand .ur {
+    display: none;
+  }
+}
+
 @media (max-width: 600px) {
   .page-head .row > .btn,
   .page > .row > .btn,

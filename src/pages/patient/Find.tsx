@@ -168,7 +168,7 @@ export function Find() {
 
         {mode === 'one' && (
           <div className="row top">
-            <div className="grow" style={{ minWidth: '15rem' }}>
+            <div className="grow" style={{ minWidth: 'min(15rem, 100%)' }}>
               <Field label={t('Medicine name, or what it is for', 'Dawai ka naam, ya kis liye hai')}>
                 {(f) => (
                   <MedicineSearch
@@ -395,7 +395,7 @@ function OfferCard({
       )}
       <div className="in">
         <div className="row between top">
-          <div className="grow" style={{ minWidth: '13rem' }}>
+          <div className="grow" style={{ minWidth: 'min(13rem, 100%)' }}>
             <h3>{o.store.name}</h3>
             <p className="soft">
               <MapPin size={17} aria-hidden style={{ verticalAlign: '-3px' }} /> {o.store.area},{' '}
@@ -515,17 +515,11 @@ function HoldDialog({
   const send = () => {
     setTried(true);
     if (!validPhone(phone)) return;
+    const who = { name: name.trim(), phone: cleanPhone(phone) };
     void run(async () => {
-      const { hold } = await act({
-        type: 'hold',
-        input: { storeId: offer.store.id, name: name.trim(), phone: cleanPhone(phone), items, fromPrescription },
-      });
-      update('patient', (p) => ({
-        ...p,
-        name: name.trim(),
-        phone: cleanPhone(phone),
-        orders: [...p.orders, { id: hold!.id, received: false }],
-      }));
+      // Saved first: orders are shown by phone number, so this one shows up even if the store's answer gets lost.
+      update('patient', (p) => ({ ...p, ...who }));
+      const { hold } = await act({ type: 'hold', input: { storeId: offer.store.id, ...who, items, fromPrescription } });
       onClose();
       window.scrollTo({ top: 0, behavior: 'smooth' });
       toast(t(`Kept aside. Your code is ${hold!.code}`, `Rakh di gayi. Aap ka code ${hold!.code} hai`));

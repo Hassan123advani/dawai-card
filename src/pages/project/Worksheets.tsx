@@ -51,7 +51,7 @@ export function Worksheets() {
           <ul className="alert-list">
             {WORKSHEETS.filter((w) => w.stage === stage).map((w) => (
               <li key={w.id} className="row">
-                <span className="grow" style={{ minWidth: '15rem' }}>
+                <span className="grow" style={{ minWidth: 'min(15rem, 100%)' }}>
                   <strong>{w.title}</strong>
                   {w.copies && <span className="soft"> ({w.copies.toLowerCase()})</span>}
                   <br />

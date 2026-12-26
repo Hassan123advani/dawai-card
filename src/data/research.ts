@@ -195,6 +195,11 @@ export const EXTRAS: { name: string; prevents: string; see: string }[] = [
     prevents: 'Selling expired medicine and throwing away stock',
     see: '/store/stock',
   },
+  {
+    name: 'Live stock between two phones',
+    prevents: 'Travelling for a strip that was sold a minute ago, and two counters selling the same last strip',
+    see: '/live',
+  },
   { name: 'Offline billing with a waiting list', prevents: 'Losing sales or records when the internet drops', see: '/store' },
   { name: 'A record of every stock change', prevents: 'Stock going missing with no explanation', see: '/store/activity' },
   {
@@ -231,7 +236,7 @@ export const DIFFERENCE =
 export const LIMITS: string[] = [
   'Fast handwriting is often read wrongly. The reader is good with printed and neat writing. That is why checking is a required step.',
   'Stores, stock, prices and past bills are made up. Brand names, salts and strengths are real.',
-  'Data is kept in one browser. The patient side and the store side update each other live on the same device, also between two tabs. Two different phones need a server, which docs/ARCHITECTURE.md describes.',
+  'Connected phones share one practice store through a link, and anyone with that link can see and change it. A real service would need a sign-in for each store, and patients would only receive what the store publishes.',
   'Pop-up reminders work while the site is open. The calendar alarms cover the time when it is closed.',
   'Only a few well-known clashes are checked. No warning does not mean two medicines are safe together.',
 ];

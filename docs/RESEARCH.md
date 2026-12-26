@@ -57,6 +57,7 @@ Desk research done in December 2026 for the Nuskha prototype. The same content i
 | Clash warnings with a safer time | Double doses of one salt, and medicines that block each other |
 | Running-out warning and phone calendar alarms | Stopping halfway because the tablets finished or the app was closed |
 | Oldest batch first, expired batches blocked | Selling expired medicine and throwing away stock |
+| Live stock between two phones | Travelling for a strip that was sold a minute ago, and two counters selling the same last strip |
 | Offline billing with a waiting list | Losing sales or records when the internet drops |
 | A record of every stock change | Stock going missing with no explanation |
 | Dose times printed on the receipt in Urdu | Forgetting how to take the medicine after leaving the counter |
@@ -77,7 +78,7 @@ Based on their public pages in December 2026.
 
 - Fast handwriting is often read wrongly. The reader is good with printed and neat writing. That is why checking is a required step.
 - Stores, stock, prices and past bills are made up. Brand names, salts and strengths are real.
-- Data is kept in one browser. The patient side and the store side update each other live on the same device, also between two tabs. Two different phones need a server, which docs/ARCHITECTURE.md describes.
+- Connected phones share one practice store through a link, and anyone with that link can see and change it. A real service would need a sign-in for each store, and patients would only receive what the store publishes.
 - Pop-up reminders work while the site is open. The calendar alarms cover the time when it is closed.
 - Only a few well-known clashes are checked. No warning does not mean two medicines are safe together.
 

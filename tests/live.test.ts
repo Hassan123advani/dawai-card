@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { liveHandler, letter } from '../server/live.js';
+import { clearOld, letter, liveHandler } from '../server/live.js';
 import { memoryRooms, type RoomStore } from '../server/rooms.js';
 import type { Action, Stamp } from '../src/lib/actions.js';
 import { sellable } from '../src/lib/inventory.js';
@@ -174,6 +174,28 @@ describe('a shared practice', () => {
     expect(after.sales[0].holdId).toBe(held.id);
   });
 
+  it('a phone is never taken back to an older copy when two servers answer', async () => {
+    const store = memoryRooms();
+    const one = server(store);
+    const two = server(store);
+    const { room } = (await one.post({ op: 'create' })).body;
+    // The second server remembers version 1, then the first one saves version 2.
+    await two.post({ op: 'sync', room, since: 1, actions: [] });
+    const saved = (await one.post({ op: 'sync', room, since: 1, actions: [did(sale(1))] })).body;
+    const news = (await two.post({ op: 'sync', room, since: saved.version, actions: [] })).body;
+    expect(news.version).toBe(saved.version);
+  });
+
+  it('dates a bill by its own clock, not by the phone, unless it was made offline', async () => {
+    const { post, now, wait } = server();
+    const { room } = (await post({ op: 'create' })).body;
+    wait(3_600_000);
+    const wrongClock = did(sale(1), 'A', { at: start - 40 * 86_400_000 });
+    const madeOffline = did(sale(1), 'A', { at: start + 60_000, offline: true });
+    const { state } = (await post({ op: 'sync', room, since: 1, actions: [wrongClock, madeOffline] })).body;
+    expect(state!.sales.map((s) => s.at).sort()).toEqual([start + 60_000, now()]);
+  });
+
   it('starting over reaches everyone', async () => {
     const { post, wait } = server();
     const { room } = (await post({ op: 'create' })).body;
@@ -217,13 +239,15 @@ describe('the door', () => {
     expect((await post('not json')).status).toBe(400);
     expect((await post(`"${'x'.repeat(130_000)}"`)).status).toBe(413);
     expect((await post({ op: 'create' }, { origin: 'https://elsewhere.example' })).status).toBe(403);
+    expect((await post({ op: 'create' }, { origin: 'null' })).status).toBe(403);
+    expect((await post({ op: 'create' }, { origin: 'http://localhost' })).status).toBe(200);
     expect((await liveHandler(memoryRooms())(new Request('http://localhost/api/live'))).status).toBe(405);
   });
 
   it('slows down whoever starts too many', async () => {
     const { post } = server();
     let last = 200;
-    for (let i = 0; i < 21; i++) last = (await post({ op: 'create' })).status;
+    for (let i = 0; i < 61; i++) last = (await post({ op: 'create' })).status;
     expect(last).toBe(429);
   });
 
@@ -233,6 +257,17 @@ describe('the door', () => {
     wait(15 * 86_400_000);
     await post({ op: 'create' });
     expect((await post({ op: 'sync', room, since: 0, actions: [] })).status).toBe(404);
+  });
+
+  it('the nightly cleanup deletes only what nobody used', async () => {
+    const { post, wait, store, now } = server();
+    const old = (await post({ op: 'create' })).body.room;
+    wait(10 * 86_400_000);
+    const used = (await post({ op: 'create' })).body.room;
+    wait(5 * 86_400_000);
+    expect(await clearOld(store, now())).toBe(1);
+    expect((await post({ op: 'sync', room: old, since: 0, actions: [] })).status).toBe(404);
+    expect((await post({ op: 'sync', room: used, since: 0, actions: [] })).status).toBe(200);
   });
 
   it('says busy, without details, when the database is down', async () => {

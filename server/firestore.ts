@@ -10,6 +10,14 @@ interface Env {
 
 const TIMEOUT = 6000;
 
+/** The database from this server's settings, or null when they are missing. */
+export function roomsFromSettings(): RoomStore | null {
+  const { FIREBASE_API_KEY, FIREBASE_PROJECT_ID, FIREBASE_USER, FIREBASE_PASSWORD } = process.env;
+  return FIREBASE_API_KEY && FIREBASE_PROJECT_ID && FIREBASE_USER && FIREBASE_PASSWORD
+    ? firestoreRooms({ FIREBASE_API_KEY, FIREBASE_PROJECT_ID, FIREBASE_USER, FIREBASE_PASSWORD })
+    : null;
+}
+
 /**
  * Keeps each shared practice as one Firestore document, through Google's plain web addresses (no extra library).
  * The database rules let in only this one server account. Phones never talk to the database themselves.
@@ -82,12 +90,16 @@ export function firestoreRooms(env: Env): RoomStore {
           from: [{ collectionId: 'rooms' }],
           select: { fields: [{ fieldPath: 'touchedAt' }] },
           where: { fieldFilter: { field: { fieldPath: 'touchedAt' }, op: 'LESS_THAN', value: { integerValue: String(before) } } },
-          limit: 5,
+          limit: 100,
         },
       });
-      if (status !== 200) return;
+      if (status !== 200) throw new Error(`Database search failed (${status})`);
       const names = (json as { document?: { name: string } }[]).flatMap((x) => (x.document ? [x.document.name] : []));
-      if (names.length) await call(':commit', { writes: names.map((name) => ({ delete: name })) });
+      if (names.length) {
+        const deleted = await call(':commit', { writes: names.map((name) => ({ delete: name })) });
+        if (deleted.status !== 200) throw new Error(`Database delete failed (${deleted.status})`);
+      }
+      return names.length;
     },
   };
 }

@@ -14,7 +14,7 @@ export function Join() {
   const go = useNavigate();
   const live = useSlice('live');
   const { busy, run } = useAct();
-  const [problem, setProblem] = useState<'gone' | 'busy' | null>(null);
+  const [problem, setProblem] = useState<'gone' | 'busy' | 'slow' | null>(null);
   const room = roomFrom(hash);
 
   if (room && live?.room === room) return <Navigate to="/live" replace />;
@@ -67,13 +67,18 @@ export function Join() {
           {t('Not now', 'Abhi nahi')}
         </Link>
       </div>
-      {problem === 'busy' && (
+      {problem && (
         <Note tone="bad" role="alert">
           <span>
-            {t(
-              'Could not connect. Check the internet and press Join again.',
-              'Rabta nahi hua. Internet check karke dobara Shamil hon dabayein.',
-            )}
+            {problem === 'slow'
+              ? t(
+                  'Many phones connected from here in the last hour. Try again a little later.',
+                  'Pichle ghante mein yahan se bohat phone juray hain. Thori der baad try karein.',
+                )
+              : t(
+                  'Could not connect. Check the internet and press Join again.',
+                  'Rabta nahi hua. Internet check karke dobara Shamil hon dabayein.',
+                )}
           </span>
         </Note>
       )}

@@ -16,7 +16,7 @@ function Brand() {
         <i />
         <i />
       </span>
-      Nuskha
+      <span className="name">Nuskha</span>
       <span className="ur" lang="ur" aria-hidden>
         نسخہ
       </span>

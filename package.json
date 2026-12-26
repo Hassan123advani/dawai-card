@@ -23,6 +23,7 @@
     "@fontsource/kalam": "^6.0.0",
     "@fontsource/noto-nastaliq-urdu": "^6.0.0",
     "@tesseract.js-data/eng": "^1.0.0",
+    "@vercel/schedules": "^0.1.0",
     "lucide-react": "^1.96.0",
     "qrcode-generator": "^2.0.4",
     "react": "^19.3.1",

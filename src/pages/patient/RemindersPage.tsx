@@ -176,6 +176,12 @@ export function RemindersPage() {
             'Parchi, tasveer aur dose ka record sirf is browser mein save hai. Browser saaf karne se yeh bhi mit jata hai.',
           )}
         </span>
+        <span>
+          {t(
+            'If you connect phones, the medicines you keep aside are shared with them, with your name and phone number.',
+            'Agar aap phones jorein, to jo dawai aap rakhwayein woh aap ke naam aur phone number ke sath un par bhi dikhti hai.',
+          )}
+        </span>
         {sure ? (
           <span className="row">
             <button

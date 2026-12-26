@@ -146,7 +146,7 @@ export function Feedback() {
           <ul className="alert-list">
             {feedback.map((f) => (
               <li key={f.id} className="row">
-                <span className="grow" style={{ minWidth: '13rem' }}>
+                <span className="grow" style={{ minWidth: 'min(13rem, 100%)' }}>
                   <strong>{f.user || 'No name'}</strong>, {fullDate(f.date)}
                   {f.place && `, ${f.place}`}
                   <br />

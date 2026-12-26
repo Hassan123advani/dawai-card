@@ -31,6 +31,11 @@ export const PRINCIPLES: Principle[] = [
         path: '/store',
         shot: 'Turn on "Practice offline" in the dark bar.',
       },
+      {
+        where: 'Connected phones: a chip at the top shows how many are joined, and turns amber when the connection is lost',
+        path: '/live',
+        shot: 'Press "Show my code" and join with a second phone.',
+      },
     ],
   },
   {

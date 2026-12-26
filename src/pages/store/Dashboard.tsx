@@ -159,7 +159,7 @@ export function Dashboard() {
             {alerts.map((a) => (
               <li key={a.label} className="row">
                 <Status tone={a.tone}>{a.label}</Status>
-                <span className="grow" style={{ minWidth: '14rem' }}>
+                <span className="grow" style={{ minWidth: 'min(14rem, 100%)' }}>
                   {a.text}
                 </span>
                 <Link to={a.to} className="btn small">

@@ -571,10 +571,36 @@ await check('an order cannot be promised without a connection', async () => {
   await patient.p.getByRole('button', { name: 'Close' }).click();
   await patient.c.setOffline(false);
 });
+await check('an order whose answer gets lost on the way is placed once, and shown', async () => {
+  await patient.p.waitForFunction(() => document.querySelector('.live-chip.ok') && !document.querySelector('.toast'));
+  const before = (await shop.data('pharmacy')).holds.length;
+  // The server receives the order, but its answer never reaches the phone.
+  await patient.p.route('**/api/live', async (route) => {
+    if (route.request().postDataJSON().actions?.length) await route.fetch();
+    await route.abort();
+  });
+  await patient.p
+    .locator('.offer')
+    .first()
+    .getByRole('button', { name: /Keep it aside/ })
+    .click();
+  const button = patient.p.locator('dialog').getByRole('button', { name: /Keep it aside/ });
+  await button.click();
+  await patient.p.locator('.toast', { hasText: 'cannot be reached' }).waitFor({ timeout: 15_000 });
+  await patient.p.unrouteAll({ behavior: 'ignoreErrors' });
+  await until(async () => (await patient.data('pharmacy')).holds.length, before + 1, 'the order arrives by itself');
+  const mine = (await patient.data('pharmacy')).holds[0];
+  if (!(await patient.data('patient')).orders.some((o) => o.id === mine.id)) throw new Error('The phone forgot its own order');
+  await button.click();
+  await patient.p.locator('.toast', { hasText: `Your code is ${mine.code}` }).waitFor();
+  await patient.p.locator('.code', { hasText: mine.code }).waitFor();
+  await patient.p.waitForTimeout(2500);
+  equal((await shop.data('pharmacy')).holds.length, before + 1, 'orders at the store');
+});
 await check('ending it returns both phones to their own practice', async () => {
   await shop.p.goto(`${URL_BASE}/live`);
   await shop.p.getByRole('button', { name: 'End for everyone' }).click();
-  await shop.p.getByRole('button', { name: 'Yes' }).click();
+  await shop.p.getByRole('button', { name: 'Yes, end it' }).click();
   await shop.p.getByRole('button', { name: 'Show my code' }).waitFor();
   await until(() => patient.data('live'), null, 'connection on the patient phone', 12_000);
   equal((await patient.data('patient')).meds.length, 3, 'medicines still on the patient phone');

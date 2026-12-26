@@ -3,9 +3,8 @@ import type { AppState } from './types';
 export type Slice = keyof AppState;
 
 /**
- * Where data is kept. The app only talks to this interface, so moving from this browser
- * to a real server means writing one more class like LocalRepository, not touching any screen.
- * docs/ARCHITECTURE.md lists the matching server addresses.
+ * Where this phone keeps its data. The app only talks to this interface, so another kind of storage
+ * means one more class like LocalRepository. Sharing a practice with other phones is in live.ts.
  */
 export interface Repository {
   load<K extends Slice>(slice: K): AppState[K] | null;

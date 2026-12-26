@@ -27,8 +27,10 @@
   font-weight: 650;
   max-width: 100%;
 }
+.store-bar [role='status'] {
+  margin-right: auto;
+}
 .store-bar .connect {
-  margin-left: auto;
   display: inline-flex;
   align-items: center;
   gap: 0.45rem;

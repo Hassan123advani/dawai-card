@@ -39,7 +39,7 @@ export function Principles() {
             <ul>
               {p.places.map((x) => (
                 <li key={x.where}>
-                  <span className="grow" style={{ minWidth: '15rem' }}>
+                  <span className="grow" style={{ minWidth: 'min(15rem, 100%)' }}>
                     {x.where}
                     <br />
                     <span className="small soft">{x.shot}</span>

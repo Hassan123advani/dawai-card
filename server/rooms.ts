@@ -23,8 +23,8 @@ export interface RoomStore {
   /** With a tag: writes only if nobody else wrote since that tag was read. Without: only if the key is new. Returns the new tag, or null. */
   write(key: string, room: Room, tag: string | null): Promise<string | null>;
   remove(key: string): Promise<void>;
-  /** Deletes a few practices nobody used since `before`. */
-  sweep(before: number): Promise<void>;
+  /** Deletes up to 100 practices nobody used since `before`. Returns how many. */
+  sweep(before: number): Promise<number>;
 }
 
 /** For tests and for running on one computer. Everything is gone when the program stops. */
@@ -46,7 +46,9 @@ export function memoryRooms(): RoomStore {
       rooms.delete(key);
     },
     async sweep(before) {
-      for (const [key, r] of rooms) if ((JSON.parse(r.data) as Room).touchedAt < before) rooms.delete(key);
+      const old = [...rooms].filter(([, r]) => (JSON.parse(r.data) as Room).touchedAt < before);
+      for (const [key] of old) rooms.delete(key);
+      return old.length;
     },
   };
 }

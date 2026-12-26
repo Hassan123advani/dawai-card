@@ -207,7 +207,7 @@ export function Billing() {
                 <span className="code num" style={{ fontSize: '1.6rem' }}>
                   {h.code}
                 </span>
-                <span className="grow" style={{ minWidth: '13rem' }}>
+                <span className="grow" style={{ minWidth: 'min(13rem, 100%)' }}>
                   <strong>{h.name || t('Customer', 'Customer')}</strong>, <span className="num">{prettyPhone(h.phone)}</span>
                   <br />
                   <span className="small soft">

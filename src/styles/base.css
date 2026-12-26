@@ -453,7 +453,14 @@ textarea.input {
   font-weight: 600;
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 0.4rem;
+  flex: 1 1 auto;
+}
+@media (max-width: 480px) {
+  .choice button {
+    padding-inline: 0.7rem;
+  }
 }
 .choice button + button {
   border-left: 1px solid var(--line);

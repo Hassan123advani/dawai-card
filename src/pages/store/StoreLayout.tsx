@@ -70,10 +70,12 @@ export function StoreLayout() {
               </Status>
             )}
           </span>
-          <Link to="/live" className="connect">
-            <Smartphone size={18} aria-hidden />{' '}
-            {live ? t(`${live.phones} phones`, `${live.phones} phone`) : t('Connect a phone', 'Phone jorein')}
-          </Link>
+          {/* Once connected, the chip at the top of the page says how many phones there are. */}
+          {!live && (
+            <Link to="/live" className="connect">
+              <Smartphone size={18} aria-hidden /> {t('Connect a phone', 'Phone jorein')}
+            </Link>
+          )}
           <Switch on={practiceOffline} onChange={(on) => setSettings({ practiceOffline: on })}>
             {t('Practice offline', 'Offline practice')}
           </Switch>
