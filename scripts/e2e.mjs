@@ -437,6 +437,30 @@ await check('every page opens in Roman Urdu without changing layout width on a p
   }
   if (wide.length) throw new Error(wide.join(', '));
 });
+await check('every page and the reader work without internet', async () => {
+  const phone = await browser.newContext({ viewport: { width: 390, height: 800 } });
+  const p = await phone.newPage();
+  // First visit: straight to the home page, then the internet goes away before anything was read.
+  await p.goto(URL_BASE);
+  await p.evaluate(() => navigator.serviceWorker.ready);
+  await p.waitForFunction(() => navigator.serviceWorker.controller);
+  await phone.setOffline(true);
+  await p.goto(`${URL_BASE}/patient/add?sample=printed`);
+  await p.getByText('The reader is not on this phone yet').waitFor({ timeout: 20_000 });
+  for (const path of ['/store', '/store/billing', '/store/stock', '/project', '/project/feedback']) {
+    await p.goto(URL_BASE + path);
+    await p.waitForSelector('#main h1');
+    if ((await p.locator('#main h1').innerText()).includes('did not open')) throw new Error(`${path} did not open`);
+  }
+  // Read one online. After that it works offline too.
+  await phone.setOffline(false);
+  await addPrescription(p, 'printed');
+  await phone.setOffline(true);
+  await p.goto(`${URL_BASE}/patient/add?sample=longterm`);
+  await p.waitForSelector('.check-row', { timeout: 60_000 });
+  equal(await p.locator('.check-row').count(), 4, 'medicines read offline');
+  await phone.close();
+});
 await check('no errors in the browser console', async () => {
   if (problems.length) throw new Error([...new Set(problems)].join('\n'));
 });

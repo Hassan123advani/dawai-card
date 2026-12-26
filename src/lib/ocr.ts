@@ -1,3 +1,4 @@
+import type Tesseract from 'tesseract.js';
 import { readLine, tightDose, type Box, type OcrLine } from './parse';
 
 /**
@@ -10,56 +11,109 @@ import { readLine, tightDose, type Box, type OcrLine } from './parse';
  */
 export type Reader = (picture: HTMLCanvasElement, onProgress: (done: number) => void) => Promise<OcrLine[]>;
 
+/** The smallest program that uses SIMD. Browsers without it (before about 2021 to 2023) get the slower engine. */
+const SIMD = new Uint8Array([
+  0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 96, 0, 1, 123, 3, 2, 1, 0, 10, 10, 1, 8, 0, 65, 0, 253, 15, 253, 98, 11,
+]);
+const ENGINE = () => `/ocr/tesseract-core${WebAssembly.validate(SIMD) ? '-simd' : ''}-lstm.wasm.js`;
+
+/** Same name as in public/sw.js, which serves these files when there is no internet. Raise it when the engine is upgraded. */
+const OCR_CACHE = 'nuskha-ocr-7';
+const READY = 0.2;
+const STALLED = 60_000;
+
+/**
+ * The reader is about 7 MB. It is fetched once, with real progress, and kept on the phone,
+ * so the next prescription can be read without internet.
+ */
+async function getReader(onProgress: (done: number) => void) {
+  const files = ['/ocr/worker.min.js', '/ocr/eng.traineddata.gz', ENGINE()];
+  const kept = await caches.open(OCR_CACHE).catch(() => null);
+  for (const [i, file] of files.entries()) {
+    if (!(await kept?.match(file))) {
+      const answer = await fetch(file);
+      if (!answer.ok) throw new Error(`Could not get ${file}`);
+      if (kept) await kept.put(file, answer).catch(() => undefined);
+      else await answer.arrayBuffer();
+    }
+    onProgress(((i + 1) / files.length) * READY);
+  }
+}
+
 export const browserReader: Reader = async (picture, onProgress) => {
+  await getReader(onProgress);
   const { createWorker, PSM } = await import('tesseract.js');
-  let reached = 0;
-  const worker = await createWorker('eng', 1, {
+
+  // The engine can stop without an error on a phone that runs out of memory. Give up instead of waiting forever.
+  let timer = 0;
+  let giveUp: (e: Error) => void = () => {};
+  const stalled = new Promise<never>((_, reject) => (giveUp = reject));
+  const alive = () => {
+    window.clearTimeout(timer);
+    timer = window.setTimeout(() => giveUp(new Error('The reader stopped')), STALLED);
+  };
+  alive();
+
+  let reached = READY;
+  const starting = createWorker('eng', 1, {
     workerPath: `${location.origin}/ocr/worker.min.js`,
-    corePath: `${location.origin}/ocr`,
+    corePath: location.origin + ENGINE(),
     langPath: `${location.origin}/ocr`,
     workerBlobURL: false,
     gzip: true,
     logger: (m) => {
-      if (m.status === 'recognizing text') onProgress(Math.max(reached, (reached = 0.25 + m.progress * 0.6)));
-      else if (m.status === 'loading language traineddata') onProgress(0.05 + m.progress * 0.15);
+      alive();
+      if (m.status === 'recognizing text') onProgress((reached = Math.max(reached, 0.3 + m.progress * 0.6)));
     },
+    errorHandler: (e) => giveUp(new Error(String(e))),
   });
   try {
-    await worker.setParameters({ tessedit_pageseg_mode: PSM.SINGLE_COLUMN, preserve_interword_spaces: '1' });
-    const { data } = await worker.recognize(picture, {}, { blocks: true, text: false });
-    const box = (b: Box): Box => ({ x0: b.x0, y0: b.y0, x1: b.x1, y1: b.y1 });
-    const lines = (data.blocks ?? [])
-      .flatMap((b) => b.paragraphs)
-      .flatMap((p) => p.lines)
-      .map((l): OcrLine => ({
-        text: l.text.trim(),
-        confidence: l.confidence,
-        box: box(l.bbox),
-        words: l.words.map((w) => ({ text: w.text, confidence: w.confidence, box: box(w.bbox) })),
-      }))
-      .filter((l) => l.text);
-
-    // Second look: where the dose was not read, enlarge just that part and expect only digits, plus signs
-    // and the strokes a handwritten 1 is mistaken for. Two sizes must agree, or the dose stays empty.
-    const unclear = lines.filter((l) => readLine(l)?.sure.dose === 'unsure');
-    if (unclear.length) {
-      await worker.setParameters({ tessedit_pageseg_mode: PSM.SINGLE_LINE, tessedit_char_whitelist: '0123+|][lI/' });
-      for (const l of unclear) {
-        const looks: string[] = [];
-        for (const scale of [1.5, 2.5]) {
-          const part = enlarge(picture, l, scale);
-          if (part) looks.push((await worker.recognize(part, {}, { text: true })).data.text);
-        }
-        const doses = [...new Set(looks.map(tightDose).filter((d) => d !== null))];
-        if (doses.length === 1) l.closer = doses[0];
-      }
-    }
-    onProgress(1);
-    return lines;
+    return await Promise.race([starting.then((worker) => readWith(worker, PSM, picture, onProgress)), stalled]);
   } finally {
-    await worker.terminate();
+    window.clearTimeout(timer);
+    // Also stops an engine that hung. Closing it must never hide the result or the error above.
+    void starting.then((worker) => worker.terminate()).catch(() => undefined);
   }
 };
+
+async function readWith(
+  worker: Tesseract.Worker,
+  PSM: typeof Tesseract.PSM,
+  picture: HTMLCanvasElement,
+  onProgress: (done: number) => void,
+): Promise<OcrLine[]> {
+  await worker.setParameters({ tessedit_pageseg_mode: PSM.SINGLE_COLUMN, preserve_interword_spaces: '1' });
+  const { data } = await worker.recognize(picture, {}, { blocks: true, text: false });
+  const box = (b: Box): Box => ({ x0: b.x0, y0: b.y0, x1: b.x1, y1: b.y1 });
+  const lines = (data.blocks ?? [])
+    .flatMap((b) => b.paragraphs)
+    .flatMap((p) => p.lines)
+    .map((l): OcrLine => ({
+      text: l.text.trim(),
+      confidence: l.confidence,
+      box: box(l.bbox),
+      words: l.words.map((w) => ({ text: w.text, confidence: w.confidence, box: box(w.bbox) })),
+    }))
+    .filter((l) => l.text);
+
+  // Second look: where the dose was not read, enlarge just that part and expect only digits, plus signs
+  // and the strokes a handwritten 1 is mistaken for. Two sizes must agree, or the dose stays empty.
+  const unclear = lines.filter((l) => readLine(l)?.sure.dose === 'unsure');
+  if (unclear.length) {
+    await worker.setParameters({ tessedit_pageseg_mode: PSM.SINGLE_LINE, tessedit_char_whitelist: '0123+|][lI/' });
+    for (const l of unclear) {
+      const looks: string[] = [];
+      for (const scale of [1.5, 2.5]) {
+        const part = enlarge(picture, l, scale);
+        if (part) looks.push((await worker.recognize(part, {}, { text: true })).data.text);
+      }
+      const doses = [...new Set(looks.map(tightDose).filter((d) => d !== null))];
+      if (doses.length === 1) l.closer = doses[0];
+    }
+  }
+  onProgress(1);
+  return lines;
+}
 
 /**
  * The part of the line that holds the dose: after the strength (or the name), and before the number of days.

@@ -16,9 +16,7 @@ createRoot(document.getElementById('root')!).render(
   </StrictMode>,
 );
 
-// After a new release, a tab left open may ask for a file that no longer exists. Loading the page again fixes it.
-window.addEventListener('vite:preloadError', () => window.location.reload());
-
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {
-  window.addEventListener('load', () => void navigator.serviceWorker.register('/sw.js'));
+  // Some browsers refuse this (private windows, for example). The site works the same, only without the offline copy.
+  window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => undefined));
 }

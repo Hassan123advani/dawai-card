@@ -110,10 +110,15 @@ export function Add() {
     } catch {
       if (mine !== run.current) return;
       setProblem(
-        t(
-          'The picture could not be read on this device. You can type the medicines yourself.',
-          'Is phone par tasveer parhi nahi ja saki. Aap dawaiyan khud likh sakte hain.',
-        ),
+        navigator.onLine
+          ? t(
+              'The picture could not be read on this device. You can type the medicines yourself.',
+              'Is phone par tasveer parhi nahi ja saki. Aap dawaiyan khud likh sakte hain.',
+            )
+          : t(
+              'The reader is not on this phone yet. Connect to the internet once, or type the medicines yourself.',
+              'Reader abhi is phone mein nahi hai. Ek dafa internet se jurein, ya dawaiyan khud likh lein.',
+            ),
       );
       setStep('picture');
     }
@@ -209,7 +214,13 @@ export function Add() {
             </div>
           )}
           <p className="strong" role="status">
-            {t('Reading the paper', 'Parchi parhi ja rahi hai')} <span className="num">{Math.round(progress * 100)}%</span>
+            {progress < 0.2
+              ? t(
+                  'Getting the reader ready. Only the first time takes longer',
+                  'Reader tayyar ho raha hai. Sirf pehli dafa zyada waqt lagta hai',
+                )
+              : t('Reading the paper', 'Parchi parhi ja rahi hai')}{' '}
+            <span className="num">{Math.round(progress * 100)}%</span>
           </p>
           <div
             className="progress"

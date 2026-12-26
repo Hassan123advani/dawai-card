@@ -36,6 +36,7 @@ npm run dev        # http://localhost:5173
 | `npm test` | Tests the dose, reading, clash, stock and billing rules |
 | `npm run e2e` | Runs the main tasks in a real browser (start `npm run preview` first) |
 | `npm run screenshots` | Takes the labelled pictures for the report again |
+| `npm run format` | Tidies the code |
 
 ## Where things are
 

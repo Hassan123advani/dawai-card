@@ -1,5 +1,6 @@
 import { lazy, Suspense } from 'react';
 import { BrowserRouter, Link, Route, Routes } from 'react-router-dom';
+import { ErrorBoundary } from './components/ErrorBoundary';
 import { PrintHost } from './components/print';
 import { Shell } from './components/Shell';
 import { Toaster } from './components/toast';
@@ -33,36 +34,38 @@ export function App() {
   return (
     <BrowserRouter>
       <Shell>
-        <Suspense fallback={<main className="page" aria-busy="true" />}>
-          <Routes>
-            <Route path="/" element={<Home />} />
-            <Route path="/patient" element={<PatientLayout />}>
-              <Route index element={<Today />} />
-              <Route path="add" element={<Add />} />
-              <Route path="medicines" element={<Medicines />} />
-              <Route path="find" element={<Find />} />
-              <Route path="reminders" element={<RemindersPage />} />
-            </Route>
-            <Route path="/store" element={<StoreLayout />}>
-              <Route index element={<Dashboard />} />
-              <Route path="billing" element={<Billing />} />
-              <Route path="stock" element={<Stock />} />
-              <Route path="stock/count" element={<Count />} />
-              <Route path="customers" element={<Customers />} />
-              <Route path="bills" element={<Bills />} />
-              <Route path="activity" element={<Activity />} />
-            </Route>
-            <Route path="/project" element={<ProjectLayout />}>
-              <Route index element={<Research />} />
-              <Route path="principles" element={<Principles />} />
-              <Route path="feedback" element={<Feedback />} />
-              <Route path="contribution" element={<Contribution />} />
-              <Route path="worksheets" element={<Worksheets />} />
-              <Route path="checklist" element={<Checklist />} />
-            </Route>
-            <Route path="*" element={<NotFound />} />
-          </Routes>
-        </Suspense>
+        <ErrorBoundary>
+          <Suspense fallback={<main className="page" aria-busy="true" />}>
+            <Routes>
+              <Route path="/" element={<Home />} />
+              <Route path="/patient" element={<PatientLayout />}>
+                <Route index element={<Today />} />
+                <Route path="add" element={<Add />} />
+                <Route path="medicines" element={<Medicines />} />
+                <Route path="find" element={<Find />} />
+                <Route path="reminders" element={<RemindersPage />} />
+              </Route>
+              <Route path="/store" element={<StoreLayout />}>
+                <Route index element={<Dashboard />} />
+                <Route path="billing" element={<Billing />} />
+                <Route path="stock" element={<Stock />} />
+                <Route path="stock/count" element={<Count />} />
+                <Route path="customers" element={<Customers />} />
+                <Route path="bills" element={<Bills />} />
+                <Route path="activity" element={<Activity />} />
+              </Route>
+              <Route path="/project" element={<ProjectLayout />}>
+                <Route index element={<Research />} />
+                <Route path="principles" element={<Principles />} />
+                <Route path="feedback" element={<Feedback />} />
+                <Route path="contribution" element={<Contribution />} />
+                <Route path="worksheets" element={<Worksheets />} />
+                <Route path="checklist" element={<Checklist />} />
+              </Route>
+              <Route path="*" element={<NotFound />} />
+            </Routes>
+          </Suspense>
+        </ErrorBoundary>
       </Shell>
       <Toaster />
       <PrintHost />
