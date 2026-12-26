@@ -37,6 +37,16 @@ export const popSound = () =>
     0.12,
   );
 
+/** Two rising notes at the counter: a patient placed an order. */
+export const orderSound = () =>
+  play(
+    [
+      [587, 0, 0.16],
+      [880, 0.16, 0.32],
+    ],
+    0.25,
+  );
+
 export const alarmSound = () =>
   play(
     [

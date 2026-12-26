@@ -2,12 +2,14 @@ import { ArrowLeft, Check } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { toast } from '../../components/toast';
+import { useAct } from '../../components/useAct';
 import { Note, Status } from '../../components/ui';
 import { med, medName } from '../../data/medicines';
 import { inStrips } from '../../lib/format';
 import { useT } from '../../lib/i18n';
-import { saveCount, sellable, StockError } from '../../lib/inventory';
-import { changeStock, ctx, useSlice } from '../../lib/state';
+import { sellable } from '../../lib/inventory';
+import { actWithUndo } from '../../lib/live';
+import { useSlice } from '../../lib/state';
 
 const REASONS = [
   { en: 'Damaged or broken', ru: 'Toot gayi ya kharab' },
@@ -23,7 +25,8 @@ export function Count() {
   const { activeStore } = useSlice('settings');
   const { stock } = useSlice('pharmacy');
   const go = useNavigate();
-  const [counts, setCounts] = useState<Record<string, string>>({});
+  const [counts, setCounts] = useState<Record<string, { text: string; seen: number }>>({});
+  const { busy, run } = useAct();
   const [reasons, setReasons] = useState<Record<string, string>>({});
   const [tried, setTried] = useState(false);
   const now = Date.now();
@@ -36,13 +39,11 @@ export function Count() {
   );
 
   const rows = items
-    .filter((i) => counts[i.medId])
-    .map((i) => ({
-      medId: i.medId,
-      counted: Number(counts[i.medId]),
-      diff: Number(counts[i.medId]) - sellable(i, now),
-      reason: reasons[i.medId] ?? '',
-    }));
+    .filter((i) => counts[i.medId]?.text)
+    .map((i) => {
+      const { text, seen } = counts[i.medId];
+      return { medId: i.medId, counted: Number(text), seen, diff: Number(text) - seen, reason: reasons[i.medId] ?? '' };
+    });
   const different = rows.filter((r) => r.diff);
   const missing = different.filter((r) => !r.reason);
 
@@ -53,15 +54,15 @@ export function Count() {
       document.getElementById(`c-${missing[0].medId}`)?.scrollIntoView({ block: 'center', behavior: 'smooth' });
       return toast(t('Choose a reason for each difference', 'Har farq ki wajah chunein'), { tone: 'bad' });
     }
-    try {
-      const undo = changeStock(activeStore, (p) => saveCount(p, activeStore, rows, ctx()));
-      toast(t(`Count saved. ${different.length} corrected`, `Ginti save. ${different.length} theek ki`), {
-        undo,
+    void run(async () => {
+      const undo = await actWithUndo(activeStore, {
+        type: 'count',
+        storeId: activeStore,
+        rows: rows.map(({ medId, counted, seen, reason }) => ({ medId, counted, seen, reason })),
       });
+      toast(t(`Count saved. ${different.length} corrected`, `Ginti save. ${different.length} theek ki`), { undo });
       go('/store/stock');
-    } catch (e) {
-      toast(e instanceof StockError ? e.say(lang) : t('Not saved. Try again', 'Save nahi hua. Dobara try karein'), { tone: 'bad' });
-    }
+    });
   };
 
   return (
@@ -109,8 +110,12 @@ export function Count() {
                       className="input num"
                       inputMode="numeric"
                       aria-label={t(`${medName(m)}, counted tablets`, `${medName(m)}, gini hui goliyan`)}
-                      value={counts[i.medId] ?? ''}
-                      onChange={(e) => setCounts({ ...counts, [i.medId]: e.target.value.replace(/\D/g, '').slice(0, 5) })}
+                      value={counts[i.medId]?.text ?? ''}
+                      onChange={(e) => {
+                        const text = e.target.value.replace(/\D/g, '').slice(0, 5);
+                        // Another counter may sell while this shelf is being counted. The number seen at the start is the one to compare with.
+                        setCounts({ ...counts, [i.medId]: { text, seen: counts[i.medId]?.text ? counts[i.medId].seen : system } });
+                      }}
                     />
                   </td>
                   <td data-label={t('Difference', 'Farq')}>
@@ -161,7 +166,7 @@ export function Count() {
         <span className="strong num" role="status">
           {t(`${rows.length} counted, ${different.length} different`, `${rows.length} gini, ${different.length} mein farq`)}
         </span>
-        <button type="button" className={`btn ${rows.length ? 'main' : ''}`} onClick={save}>
+        <button type="button" className={`btn ${rows.length ? 'main' : ''}`} onClick={save} aria-disabled={busy}>
           <Check size={20} aria-hidden /> {t('Save the count', 'Ginti save karein')}
         </button>
       </div>

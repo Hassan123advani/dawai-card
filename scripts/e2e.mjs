@@ -250,17 +250,17 @@ await check('undo gives stock back, stays in the record, and never erases a newe
   equal(await stockOf(storeId, 'panadol-500'), start, 'stock after undo');
   equal((await saved('pharmacy')).audit[0].kind, 'undo', 'newest record');
   await add();
-  // Another counter saves a bill before Undo is pressed.
-  await page.evaluate(() => {
-    const p = JSON.parse(localStorage.getItem('nuskha:v1:pharmacy'));
-    p.billCounter.s3++;
-    const data = JSON.stringify(p);
-    localStorage.setItem('nuskha:v1:pharmacy', data);
-    window.dispatchEvent(new StorageEvent('storage', { key: 'nuskha:v1:pharmacy', newValue: data }));
-  });
+  // Another counter (a second tab) makes a bill before Undo is pressed.
+  const other = await context.newPage();
+  await other.goto(`${URL_BASE}/store/billing`);
+  await other.getByLabel('Search medicine or scan barcode').fill('panadol');
+  await other.getByLabel('Search medicine or scan barcode').press('Enter');
+  await other.getByRole('button', { name: 'Take payment' }).click();
+  await other.locator('.receipt').waitFor();
+  await other.close();
   await page.locator('.toast', { hasText: '2 strips' }).getByRole('button', { name: 'Undo' }).click();
   await toast('cannot be taken back');
-  equal(await stockOf(storeId, 'panadol-500'), start + 20, 'stock is kept');
+  equal(await stockOf(storeId, 'panadol-500'), start + 20 - 10, 'stock is kept');
 });
 await check('the month-end count asks why a number is different', async () => {
   await go('/store/stock/count');
@@ -429,6 +429,8 @@ await check('every page opens in Roman Urdu without changing layout width on a p
     '/project/contribution',
     '/project/worksheets',
     '/project/checklist',
+    '/live',
+    '/join',
     '/nothing-here',
   ]) {
     await go(path);
@@ -461,6 +463,128 @@ await check('every page and the reader work without internet', async () => {
   equal(await p.locator('.check-row').count(), 4, 'medicines read offline');
   await phone.close();
 });
+console.log('\nTwo phones');
+const phone = async () => {
+  const c = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  const p = await c.newPage();
+  p.on('pageerror', (e) => problems.push(`phone: ${e.message}`));
+  return { c, p, data: (slice) => p.evaluate((s) => JSON.parse(localStorage.getItem(`nuskha:v1:${s}`)), slice) };
+};
+const shop = await phone();
+const patient = await phone();
+const tablets = async (who, storeId, medId) =>
+  (await who.data('pharmacy')).stock[storeId].find((i) => i.medId === medId).batches.reduce((n, b) => n + b.units, 0);
+const until = async (read, want, what, ms = 9000) => {
+  const end = Date.now() + ms;
+  let got;
+  do {
+    got = await read();
+    if (got === want) return Date.now() - (end - ms);
+    await new Promise((ok) => setTimeout(ok, 150));
+  } while (Date.now() < end);
+  throw new Error(`${what}: got ${JSON.stringify(got)}, expected ${JSON.stringify(want)}`);
+};
+const bill = async (name) => {
+  await shop.p.getByLabel('Search medicine or scan barcode').fill(name);
+  await shop.p.getByLabel('Search medicine or scan barcode').press('Enter');
+  await shop.p.getByRole('button', { name: 'Take payment' }).click();
+  await shop.p.locator('.receipt').waitFor();
+  await shop.p.getByRole('button', { name: 'Next customer' }).click();
+};
+let link = '';
+await check('one phone shows a code, the other joins with it', async () => {
+  await shop.p.goto(`${URL_BASE}/live`);
+  await shop.p.getByRole('button', { name: 'Show my code' }).click();
+  await shop.p.locator('.qr').waitFor();
+  const room = (await shop.data('live')).room;
+  link = `${URL_BASE}/join#${room}`;
+  await addPrescription(patient.p, 'printed');
+  await patient.p.goto(link);
+  await patient.p.getByRole('button', { name: 'Join' }).click();
+  await patient.p.getByText('2 phones joined').waitFor();
+  await shop.p.getByText('2 phones joined').waitFor({ timeout: 9000 });
+  if (patient.p.url().includes(room)) throw new Error('The secret stayed in the address bar');
+  equal((await patient.data('patient')).meds.length, 3, 'medicines still on the patient phone');
+  if (JSON.stringify(await shop.data('patient')).includes('augmentin')) throw new Error('The prescription reached the store phone');
+});
+await check('a bill on the store phone changes the stock on the patient phone', async () => {
+  await shop.p.goto(`${URL_BASE}/store/billing`);
+  await shop.p.getByLabel('Store', { exact: true }).selectOption('s3');
+  await patient.p.goto(`${URL_BASE}/patient/find`);
+  await patient.p.locator('.offer.best').waitFor();
+  const before = await tablets(patient, 's3', 'panadol-500');
+  await bill('panadol');
+  const ms = await until(() => tablets(patient, 's3', 'panadol-500'), before - 10, 'stock on the patient phone');
+  console.log(`        arrived after ${(ms / 1000).toFixed(1)} s`);
+});
+await check('an order from the patient phone rings at the store and can be billed there', async () => {
+  await patient.p
+    .locator('.offer.best')
+    .getByRole('button', { name: /Keep it aside/ })
+    .click();
+  await patient.p.getByLabel('Your phone number').fill('0300 7654321');
+  await patient.p
+    .locator('dialog')
+    .getByRole('button', { name: /Keep it aside/ })
+    .click();
+  const code = await patient.p.locator('.code').first().innerText();
+  await shop.p.locator('.toast', { hasText: `New order ${code}` }).waitFor({ timeout: 9000 });
+  await shop.p.locator('.alert-list', { hasText: code }).getByRole('button', { name: 'Put on the bill' }).click();
+  await shop.p.getByLabel(/seen the doctor/).check();
+  await shop.p.getByRole('button', { name: 'Take payment' }).click();
+  await shop.p.locator('.receipt').waitFor();
+  has(await shop.p.locator('.receipt').innerText(), 'CC-A0002', 'receipt');
+  await shop.p.getByRole('button', { name: 'Next customer' }).click();
+  await patient.p.getByText(`Order ${code} collected`).waitFor({ timeout: 9000 });
+  await until(
+    async () => (await patient.data('patient')).meds.find((m) => m.medId === 'augmentin-625').have,
+    12,
+    'tablets at home on the patient phone',
+  );
+});
+await check('the store works offline and catches up by itself', async () => {
+  const before = await tablets(patient, 's3', 'brufen-400');
+  await shop.c.setOffline(true);
+  await bill('brufen');
+  await shop.p.getByText('Offline. 1 change waiting').waitFor();
+  await shop.p.waitForTimeout(3000);
+  equal(await tablets(patient, 's3', 'brufen-400'), before, 'patient phone while the store is offline');
+  await shop.c.setOffline(false);
+  await shop.p.locator('.toast', { hasText: 'Back online. 1 change sent' }).waitFor({ timeout: 12_000 });
+  await until(() => tablets(patient, 's3', 'brufen-400'), before - 10, 'patient phone after the store is back');
+});
+await check('an order cannot be promised without a connection', async () => {
+  await patient.p.getByRole('button', { name: 'One medicine' }).click();
+  await patient.p.getByRole('combobox', { name: /Medicine/ }).fill('zyrtec');
+  await patient.p.getByRole('option', { name: /Zyrtec/ }).click();
+  await patient.c.setOffline(true);
+  await patient.p
+    .locator('.offer')
+    .first()
+    .getByRole('button', { name: /Keep it aside/ })
+    .click();
+  await patient.p
+    .locator('dialog')
+    .getByRole('button', { name: /Keep it aside/ })
+    .click();
+  await patient.p.locator('.toast', { hasText: 'cannot be reached' }).waitFor();
+  await patient.p.getByRole('button', { name: 'Close' }).click();
+  await patient.c.setOffline(false);
+});
+await check('ending it returns both phones to their own practice', async () => {
+  await shop.p.goto(`${URL_BASE}/live`);
+  await shop.p.getByRole('button', { name: 'End for everyone' }).click();
+  await shop.p.getByRole('button', { name: 'Yes' }).click();
+  await shop.p.getByRole('button', { name: 'Show my code' }).waitFor();
+  await until(() => patient.data('live'), null, 'connection on the patient phone', 12_000);
+  equal((await patient.data('patient')).meds.length, 3, 'medicines still on the patient phone');
+  await patient.p.goto(link);
+  await patient.p.getByRole('button', { name: 'Join' }).click();
+  await patient.p.getByText('This code does not work any more').waitFor();
+});
+await shop.c.close();
+await patient.c.close();
+
 await check('no errors in the browser console', async () => {
   if (problems.length) throw new Error([...new Set(problems)].join('\n'));
 });

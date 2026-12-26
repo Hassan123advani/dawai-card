@@ -27,8 +27,21 @@
   font-weight: 650;
   max-width: 100%;
 }
-.store-bar .switch {
+.store-bar .connect {
   margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 2.6rem;
+  padding: 0.2rem 0.8rem;
+  border: 2px solid rgb(255 255 255 / 0.55);
+  border-radius: var(--field);
+  color: #fff;
+  font-weight: 650;
+  text-decoration: none;
+}
+.store-bar .connect:hover {
+  background: rgb(255 255 255 / 0.14);
 }
 .store-bar .switch .track {
   background: rgb(255 255 255 / 0.4);
@@ -62,7 +75,13 @@
   }
   .store-bar [role='status'] {
     order: 3;
-    flex: 1 1 100%;
+    flex: 1 1 auto;
+  }
+  .store-bar .connect {
+    order: 4;
+    margin-left: 0;
+    min-height: 2.4rem;
+    font-size: var(--s);
   }
 }
 

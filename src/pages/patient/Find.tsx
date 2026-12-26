@@ -3,6 +3,7 @@ import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { MedicineSearch } from '../../components/MedicineSearch';
 import { toast } from '../../components/toast';
+import { useAct } from '../../components/useAct';
 import { Choice, Field, Modal, Note, Status, Stepper } from '../../components/ui';
 import { findMed, med, medName } from '../../data/medicines';
 import { dp } from '../../data/principles';
@@ -11,9 +12,10 @@ import { compareStores, isOpen, sortOffers, type BasketLine, type BasketOffer, t
 import { clock } from '../../lib/dates';
 import { ago, cleanPhone, formWord, inStrips, prettyPhone, rupees, rupeesEach, until, validPhone } from '../../lib/format';
 import { useT } from '../../lib/i18n';
-import { cancelHold, createHold, holdActive, HOLD_HOURS, StockError, withHolds } from '../../lib/inventory';
+import { holdActive, HOLD_HOURS, withHolds } from '../../lib/inventory';
+import { act } from '../../lib/live';
 import { isFinished, unitsLeftToTake } from '../../lib/schedule';
-import { getState, setSettings, update, useNow, useSlice } from '../../lib/state';
+import { setSettings, update, useNow, useSlice } from '../../lib/state';
 import type { Hold, HoldItem, MedEntry, Medicine } from '../../lib/types';
 
 type Mode = 'rx' | 'one';
@@ -22,6 +24,7 @@ export function Find() {
   const { t, lang } = useT();
   const patient = useSlice('patient');
   const pharmacy = useSlice('pharmacy');
+  const shared = useSlice('live');
   const { area, here } = useSlice('settings');
   const now = useNow();
 
@@ -85,7 +88,14 @@ export function Find() {
     <main id="main" className="page">
       <div>
         <h1>{t('Find medicine', 'Dawai dhoondein')}</h1>
-        <p className="soft">{t('Demo stores and sample prices in Karachi.', 'Karachi ke demo stores aur sample qeematein.')}</p>
+        <p className="soft">
+          {t('Demo stores and sample prices in Karachi.', 'Karachi ke demo stores aur sample qeematein.')}{' '}
+          <Link to="/live">
+            {shared
+              ? t('Live with another phone', 'Doosre phone ke sath live')
+              : t('Connect a store on another phone', 'Doosre phone ka store jorein')}
+          </Link>
+        </p>
       </div>
 
       {holds.map((h) => (
@@ -497,6 +507,7 @@ function HoldDialog({
   const [name, setName] = useState(patient.name);
   const [phone, setPhone] = useState(patient.phone);
   const [tried, setTried] = useState(false);
+  const { busy, run } = useAct();
   const swapped = items.some((i) => i.insteadOf);
   const rx = items.some((i) => med(i.medId).rx);
   const badPhone = tried && !validPhone(phone);
@@ -504,22 +515,21 @@ function HoldDialog({
   const send = () => {
     setTried(true);
     if (!validPhone(phone)) return;
-    try {
-      const made = createHold(
-        getState().pharmacy,
-        { storeId: offer.store.id, name: name.trim(), phone, items, fromPrescription },
-        Date.now(),
-      );
-      update('pharmacy', () => made.state);
-      update('patient', (p) => ({ ...p, name: name.trim(), phone: cleanPhone(phone) }));
+    void run(async () => {
+      const { hold } = await act({
+        type: 'hold',
+        input: { storeId: offer.store.id, name: name.trim(), phone: cleanPhone(phone), items, fromPrescription },
+      });
+      update('patient', (p) => ({
+        ...p,
+        name: name.trim(),
+        phone: cleanPhone(phone),
+        orders: [...p.orders, { id: hold!.id, received: false }],
+      }));
       onClose();
       window.scrollTo({ top: 0, behavior: 'smooth' });
-      toast(t(`Kept aside. Your code is ${made.hold.code}`, `Rakh di gayi. Aap ka code ${made.hold.code} hai`));
-    } catch (e) {
-      toast(e instanceof StockError ? e.say(lang) : t('The order could not be sent. Try again', 'Order nahi gaya. Dobara try karein'), {
-        tone: 'bad',
-      });
-    }
+      toast(t(`Kept aside. Your code is ${hold!.code}`, `Rakh di gayi. Aap ka code ${hold!.code} hai`));
+    });
   };
 
   return (
@@ -597,8 +607,10 @@ function HoldDialog({
         )}
       </Field>
       <div className="modal-actions">
-        <button type="button" className="btn main big" onClick={send}>
-          {t(`Keep it aside for ${HOLD_HOURS} hours`, `${HOLD_HOURS} ghante ke liye rakhwayein`)}
+        <button type="button" className="btn main big" onClick={send} aria-disabled={busy}>
+          {busy
+            ? t('Asking the store', 'Store se pooch rahe hain')
+            : t(`Keep it aside for ${HOLD_HOURS} hours`, `${HOLD_HOURS} ghante ke liye rakhwayein`)}
         </button>
       </div>
     </Modal>
@@ -607,6 +619,7 @@ function HoldDialog({
 
 function HoldCard({ hold: h, now }: { hold: Hold; now: number }) {
   const { t, lang } = useT();
+  const { busy, run } = useAct();
   const live = holdActive(h, now);
   const s = store(h.storeId);
   if (h.status === 'cancelled') return null;
@@ -656,10 +669,13 @@ function HoldCard({ hold: h, now }: { hold: Hold; now: number }) {
         <button
           type="button"
           className="btn small danger"
-          onClick={() => {
-            update('pharmacy', (p) => cancelHold(p, h.id, Date.now()));
-            toast(t('Order cancelled. The store can sell it again', 'Order cancel. Store ab isay bech sakta hai'));
-          }}
+          disabled={busy}
+          onClick={() =>
+            void run(async () => {
+              await act({ type: 'cancelHold', holdId: h.id });
+              toast(t('Order cancelled. The store can sell it again', 'Order cancel. Store ab isay bech sakta hai'));
+            })
+          }
         >
           {t('Cancel this order', 'Order cancel karein')}
         </button>

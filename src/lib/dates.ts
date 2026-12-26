@@ -84,9 +84,20 @@ export const monthLabel = (key: string) => {
   return `${MONTH[m - 1].slice(0, 3)} ${y}`;
 };
 
+const PAKISTAN = 5 * 3_600_000;
+
+/**
+ * Calendar date in Pakistan. Stock rules use this instead of the device's own clock zone,
+ * so every phone and the server agree on whether a batch has expired.
+ */
+export const storeDate = (t: number) => new Date(t + PAKISTAN).toISOString().slice(0, 10);
+
+/** Midnight in Pakistan at the start of that date. */
+export const storeMidnight = (date: string) => Date.parse(`${date}T00:00:00Z`) - PAKISTAN;
+
 /** Days until the end of an expiry month. Negative once it has passed. */
 export const daysToExpiry = (expiry: string, now = Date.now()) => {
   const [y, m] = expiry.split('-').map(Number);
-  const lastDay = dateKey(new Date(y, m, 0));
-  return daysBetween(dateKey(now), lastDay);
+  const lastDay = new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10);
+  return daysBetween(storeDate(now), lastDay);
 };

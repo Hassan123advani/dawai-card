@@ -83,6 +83,26 @@
   align-items: center;
   gap: 0.15rem;
 }
+.live-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 2.4rem;
+  padding: 0.2rem 0.75rem;
+  border-radius: 99px;
+  text-decoration: none;
+  font-weight: 700;
+  font-size: var(--s);
+  background: var(--ok-soft);
+  color: var(--ok);
+}
+.live-chip.warn {
+  background: var(--warn-soft);
+  color: var(--warn);
+}
+.live-chip:hover {
+  text-decoration: underline;
+}
 .menu-btn {
   display: none;
   margin-left: auto;
@@ -196,6 +216,18 @@ main:focus {
   }
   .menu-btn {
     display: inline-flex;
+  }
+  .live-chip {
+    margin-left: auto;
+  }
+  .live-chip .more {
+    display: none;
+  }
+  .live-chip + .menu-btn {
+    margin-left: 0;
+  }
+  .topbar-in:has(.live-chip) .brand .ur {
+    display: none;
   }
   .topbar-in {
     padding-block: 0.4rem;
@@ -388,5 +420,50 @@ main:focus {
     right: 0.75rem;
     bottom: 5rem;
     max-height: 44dvh;
+  }
+}
+
+/* Connecting phones */
+.how {
+  counter-reset: how;
+  display: grid;
+  gap: 0.7rem;
+}
+.how li {
+  counter-increment: how;
+  display: grid;
+  grid-template-columns: 2rem 1fr;
+  gap: 0.75rem;
+  align-items: start;
+}
+.how li::before {
+  content: counter(how);
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--ink);
+  color: #fff;
+  font-weight: 700;
+}
+.invite {
+  display: grid;
+  grid-template-columns: minmax(12rem, 17rem) minmax(0, 1fr);
+  gap: 1.5rem;
+  align-items: center;
+}
+.invite .qr {
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+@media (max-width: 600px) {
+  .invite {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+  }
+  .invite .qr {
+    max-width: 17rem;
   }
 }

@@ -1,4 +1,4 @@
-import { ScanSearch, Store, Upload, Volume2 } from 'lucide-react';
+import { ScanSearch, Smartphone, Store, Upload, Volume2 } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { SlotHead } from '../components/Strip';
@@ -173,6 +173,13 @@ export function Home() {
             <Store size={26} aria-hidden />
             <h3>{t('I work at a medical store', 'Main medical store par kaam karta hoon')}</h3>
             <p className="soft">{t('Billing, stock, expiry, customers', 'Billing, stock, expiry, customers')}</p>
+          </Link>
+          <Link className="door" to="/live">
+            <Smartphone size={26} aria-hidden />
+            <h3>{t('I have two phones here', 'Mere paas do phone hain')}</h3>
+            <p className="soft">
+              {t('Bill on one, watch the stock change on the other', 'Ek par bill banayein, doosre par stock badalta dekhein')}
+            </p>
           </Link>
           <Link className="door" to="/project">
             <ScanSearch size={26} aria-hidden />

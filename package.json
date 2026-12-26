@@ -11,10 +11,10 @@
     "predev": "npm run ocr",
     "dev": "vite",
     "prebuild": "npm run ocr",
-    "build": "tsc --noEmit && vite build",
+    "build": "tsc --noEmit && tsc --noEmit -p tsconfig.server.json && vite build",
     "preview": "vite preview",
     "test": "vitest run",
-    "format": "prettier --write src tests scripts vite.config.ts public/sw.js",
+    "format": "prettier --write src server api tests scripts vite.config.ts public/sw.js",
     "e2e": "node scripts/e2e.mjs",
     "screenshots": "node scripts/screenshots.mjs"
   },
@@ -24,10 +24,12 @@
     "@fontsource/noto-nastaliq-urdu": "^6.0.0",
     "@tesseract.js-data/eng": "^1.0.0",
     "lucide-react": "^1.96.0",
+    "qrcode-generator": "^2.0.4",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-router-dom": "^7.18.8",
-    "tesseract.js": "^7.0.0"
+    "tesseract.js": "^7.0.0",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/node": "^22.20.8",

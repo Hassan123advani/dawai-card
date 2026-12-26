@@ -84,19 +84,33 @@ export const removeMed = (id: string) =>
     doses: Object.fromEntries(Object.entries(p.doses).filter(([k]) => !k.startsWith(`${id}|`))),
   }));
 
-/** The store billed the order this phone placed, so those tablets are now at home. Negative units take them back. */
-export function receiveTablets(items: { medId: string; units: number }[]) {
-  update('patient', (p) => {
-    let next = p;
-    for (const i of items) {
-      // A swapped brand belongs to the medicine with the same salt.
-      const entry =
-        next.meds.find((m) => m.medId === i.medId && !m.stopped) ??
-        next.meds.find(
-          (m) => m.medId && !m.stopped && med(m.medId).generic === med(i.medId).generic && med(m.medId).strength === med(i.medId).strength,
-        );
-      if (entry) next = changeMed(next, entry.id, (m) => ({ ...m, have: Math.max(0, m.have + i.units) }));
-    }
-    return next;
-  });
+/**
+ * The store billed an order from this phone, so those tablets are now at home. If the bill is cancelled, they are not.
+ * Works the same whether the store is this phone or another one. Returns true when tablets arrived.
+ */
+export function receiveOrders(): boolean {
+  let arrived = false;
+  const { patient, pharmacy } = getState();
+  for (const o of patient.orders) {
+    const bills = pharmacy.sales.filter((s) => s.holdId === o.id);
+    const paid = bills.find((s) => s.status === 'paid');
+    if (Boolean(paid) === o.received || !bills.length) continue;
+    if (paid) arrived = true;
+    const lines = (paid ?? bills[0]).lines;
+    update('patient', (p) => {
+      let next: PatientState = { ...p, orders: p.orders.map((x) => (x.id === o.id ? { ...x, received: Boolean(paid) } : x)) };
+      for (const l of lines) {
+        // A swapped brand belongs to the medicine with the same salt.
+        const entry =
+          next.meds.find((m) => m.medId === l.medId && !m.stopped) ??
+          next.meds.find(
+            (m) =>
+              m.medId && !m.stopped && med(m.medId).generic === med(l.medId).generic && med(m.medId).strength === med(l.medId).strength,
+          );
+        if (entry) next = changeMed(next, entry.id, (m) => ({ ...m, have: Math.max(0, m.have + (paid ? l.units : -l.units)) }));
+      }
+      return next;
+    });
+  }
+  return arrived;
 }

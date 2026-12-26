@@ -1,13 +1,15 @@
 import { Eye, EyeOff } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { toast } from '../../components/toast';
+import { useAct } from '../../components/useAct';
 import { Modal, Note, Status } from '../../components/ui';
 import { med, medName } from '../../data/medicines';
 import { clock, fullDate } from '../../lib/dates';
 import { ago, cleanPhone, inStrips, maskPhone, prettyPhone, rupees } from '../../lib/format';
 import { useT } from '../../lib/i18n';
-import { customerSales, forgetCustomer } from '../../lib/inventory';
-import { update, useNow, useSlice } from '../../lib/state';
+import { customerSales } from '../../lib/inventory';
+import { act } from '../../lib/live';
+import { useNow, useSlice } from '../../lib/state';
 
 export function Customers() {
   const { t, lang } = useT();
@@ -18,6 +20,7 @@ export function Customers() {
   const [shown, setShown] = useState(false);
   const [open, setOpen] = useState<string | null>(null);
   const [sure, setSure] = useState(false);
+  const { busy, run } = useAct();
 
   const list = useMemo(() => {
     const digits = cleanPhone(q);
@@ -143,11 +146,14 @@ export function Customers() {
                 <button
                   type="button"
                   className="btn small danger"
-                  onClick={() => {
-                    update('pharmacy', (p) => forgetCustomer(p, row.c.id, Date.now()));
-                    setOpen(null);
-                    toast(t('Customer details deleted', 'Customer ki maloomat mita di'));
-                  }}
+                  disabled={busy}
+                  onClick={() =>
+                    void run(async () => {
+                      await act({ type: 'forget', customerId: row.c.id });
+                      setOpen(null);
+                      toast(t('Customer details deleted', 'Customer ki maloomat mita di'));
+                    })
+                  }
                 >
                   {t('Yes, delete', 'Haan, mitayein')}
                 </button>

@@ -3,28 +3,18 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Receipt } from '../../components/Receipt';
 import { ReceiptActions } from '../../components/ReceiptActions';
 import { toast } from '../../components/toast';
+import { useAct } from '../../components/useAct';
 import { Choice, Field, Modal, Note, Status, Stepper } from '../../components/ui';
 import { med, medName } from '../../data/medicines';
 import { dp } from '../../data/principles';
 import { clock, shortDate } from '../../lib/dates';
 import { ago, cleanPhone, inStrips, prettyPhone, rupees, validPhone } from '../../lib/format';
 import { useT } from '../../lib/i18n';
-import {
-  available,
-  cancelHold,
-  cancelSale,
-  completeSale,
-  customerSales,
-  findCustomer,
-  holdActive,
-  lineTotal,
-  StockError,
-  stockItem,
-} from '../../lib/inventory';
+import { available, customerSales, findCustomer, holdActive, lineTotal, stockItem } from '../../lib/inventory';
 import { searchMedicines } from '../../lib/match';
-import { receiveTablets } from '../../lib/patient';
 import { popSound } from '../../lib/sound';
-import { changeStock, ctx, getState, update, useNow, useSlice } from '../../lib/state';
+import { act, actWithUndo } from '../../lib/live';
+import { useNow, useSlice } from '../../lib/state';
 import type { Hold, HoldItem, Medicine, Sale } from '../../lib/types';
 
 interface Line {
@@ -55,6 +45,7 @@ export function Billing() {
   const [tried, setTried] = useState(false);
   const [done, setDone] = useState<Sale | null>(null);
   const box = useRef<HTMLInputElement>(null);
+  const { busy, run } = useAct();
 
   const free = (medId: string) => available(pharmacy, activeStore, medId, now, hold?.id);
   const waiting = pharmacy.holds.filter((h) => h.storeId === activeStore && holdActive(h, now) && h.id !== hold?.id);
@@ -162,6 +153,8 @@ export function Billing() {
   const errors = {
     empty: !lines.length,
     zero: lines.some((l) => units(l) === 0),
+    // Another counter may have sold some since this line was added.
+    gone: lines.some((l) => units(l) > free(l.medId)),
     phone: phone.trim() !== '' && !validPhone(phone),
     cash: payment === 'cash' && given !== null && given < total,
     discount: (Number(discount) || 0) > subtotal,
@@ -175,30 +168,23 @@ export function Billing() {
       if (errors.empty) toast(t('Add a medicine first', 'Pehle dawai add karein'), { tone: 'bad' });
       return;
     }
-    try {
-      const made = completeSale(
-        getState().pharmacy,
-        {
+    void run(async () => {
+      const { sale } = await act({
+        type: 'sale',
+        input: {
           storeId: activeStore,
           lines: lines.map((l) => ({ medId: l.medId, units: units(l), howTo: l.howTo })),
           discount: off,
           payment,
-          cashGiven: given,
-          phone,
-          customerName: name,
+          cashGiven: payment === 'cash' ? given : null,
+          phone: cleanPhone(phone),
+          customerName: name.trim(),
           holdId: hold?.id ?? null,
         },
-        ctx(),
-      );
-      update('pharmacy', () => made.state);
-      if (hold && hold.phone === getState().patient.phone) receiveTablets(made.sale.lines.map((l) => ({ medId: l.medId, units: l.units })));
-      setDone(made.sale);
-      clear();
-    } catch (e) {
-      toast(e instanceof StockError ? e.say(lang) : t('The bill was not saved. Try again', 'Bill save nahi hua. Dobara try karein'), {
-        tone: 'bad',
       });
-    }
+      setDone(sale!);
+      clear();
+    });
   };
 
   // Shop staff should be able to start typing straight away, but a phone keyboard must not jump up on its own.
@@ -242,8 +228,10 @@ export function Billing() {
                   type="button"
                   className="btn quiet danger small"
                   onClick={() => {
-                    const undo = changeStock(activeStore, (p) => cancelHold(p, h.id, Date.now()));
-                    toast(t(`Order ${h.code} released`, `Order ${h.code} chhor diya`), { undo });
+                    void run(async () => {
+                      const undo = await actWithUndo(activeStore, { type: 'cancelHold', holdId: h.id });
+                      toast(t(`Order ${h.code} released`, `Order ${h.code} chhor diya`), { undo });
+                    });
                   }}
                 >
                   {t('Release', 'Chhorein')}
@@ -396,6 +384,11 @@ export function Billing() {
                       <Trash2 size={20} aria-hidden />
                     </button>
                   </div>
+                  {units(l) > free(l.medId) && (
+                    <span className="error">
+                      {t(`Only ${inStrips(free(l.medId), m, 'en')} left now`, `Ab sirf ${inStrips(free(l.medId), m, 'ru')} baqi hai`)}
+                    </span>
+                  )}
                   {tried && units(l) === 0 && (
                     <span className="error">{t('Set a quantity or remove it', 'Tadaad likhein ya hata dein')}</span>
                   )}
@@ -581,8 +574,13 @@ export function Billing() {
                 <span className="num">{rupees(given - total)}</span>
               </div>
             )}
-            <button type="button" className={`btn big full ${lines.length ? 'main' : ''}`} onClick={pay} aria-disabled={!lines.length}>
-              {t('Take payment', 'Payment lein')}
+            <button
+              type="button"
+              className={`btn big full ${lines.length ? 'main' : ''}`}
+              onClick={pay}
+              aria-disabled={!lines.length || busy}
+            >
+              {busy ? t('Saving', 'Save ho raha hai') : t('Take payment', 'Payment lein')}
             </button>
           </div>
         </section>
@@ -631,6 +629,7 @@ const REASONS = [
 /** Used on the receipt and in the list of bills. The bill stays on record, marked as cancelled. */
 export function CancelBill({ sale, onDone }: { sale: Sale; onDone: () => void }) {
   const { t, lang } = useT();
+  const { busy, run } = useAct();
   const [open, setOpen] = useState(false);
   if (sale.status === 'cancelled' || sale.sample) return null;
   if (!open)
@@ -653,19 +652,14 @@ export function CancelBill({ sale, onDone }: { sale: Sale; onDone: () => void })
             key={r.en}
             type="button"
             className="btn small danger"
-            onClick={() => {
-              try {
-                update('pharmacy', (p) => cancelSale(p, sale.id, r.en, ctx()));
-                const h = getState().pharmacy.holds.find((x) => x.id === sale.holdId);
-                if (h && h.phone === getState().patient.phone) receiveTablets(sale.lines.map((l) => ({ medId: l.medId, units: -l.units })));
+            disabled={busy}
+            onClick={() =>
+              void run(async () => {
+                await act({ type: 'cancelSale', saleId: sale.id, reason: r.en });
                 toast(t(`Bill ${sale.no} cancelled, stock is back`, `Bill ${sale.no} cancel, stock wapas aa gaya`));
                 onDone();
-              } catch (e) {
-                toast(e instanceof StockError ? e.say(lang) : t('The bill could not be cancelled', 'Bill cancel nahi ho saka'), {
-                  tone: 'bad',
-                });
-              }
-            }}
+              })
+            }
           >
             {r[lang]}
           </button>

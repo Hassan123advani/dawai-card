@@ -1,10 +1,10 @@
-import { ALargeSmall, ClipboardList, Languages, Menu, Pill, ScanSearch, Store } from 'lucide-react';
+import { ALargeSmall, ClipboardList, Languages, Menu, Pill, ScanSearch, Smartphone, Store } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import { dp } from '../data/principles';
 import { useT } from '../lib/i18n';
 import { setInspect, useInspect } from '../lib/inspect';
-import { setSettings, useSlice } from '../lib/state';
+import { setSettings, useOnline, useSlice } from '../lib/state';
 import { Inspector } from './Inspector';
 import { Modal } from './ui';
 
@@ -29,6 +29,8 @@ export function Shell({ children }: { children: ReactNode }) {
   const { bigText } = useSlice('settings');
   const [menu, setMenu] = useState(false);
   const inspect = useInspect().on;
+  const live = useSlice('live');
+  const online = useOnline();
   const { pathname } = useLocation();
 
   useEffect(() => {
@@ -116,6 +118,25 @@ export function Shell({ children }: { children: ReactNode }) {
           >
             {tools(false)}
           </div>
+          {live && (
+            <Link
+              to="/live"
+              className={`live-chip ${online ? 'ok' : 'warn'}`}
+              aria-label={
+                online
+                  ? t(`Connected, ${live.phones} phones joined`, `Jura hua, ${live.phones} phone`)
+                  : t(`No connection, ${live.outbox.length} waiting`, `Rabta nahi, ${live.outbox.length} intezar mein`)
+              }
+            >
+              <Smartphone size={18} aria-hidden />
+              <span className="num" aria-hidden>
+                {online ? live.phones : live.outbox.length}
+              </span>
+              <span className="more" aria-hidden>
+                {online ? t('phones', 'phone') : t('waiting', 'ruki hui')}
+              </span>
+            </Link>
+          )}
           <button type="button" className="btn quiet menu-btn" onClick={() => setMenu(true)} aria-haspopup="dialog">
             <Menu size={24} aria-hidden />
             {t('Menu', 'Menu')}
@@ -146,7 +167,13 @@ export function Shell({ children }: { children: ReactNode }) {
               </Link>
             ))}
           </nav>
-          <div className="menu-list">{tools(true)}</div>
+          <div className="menu-list">
+            <Link to="/live" className="btn quiet" onClick={() => setMenu(false)}>
+              <Smartphone size={22} aria-hidden />
+              {t('Connect two phones', 'Do phone jorein')}
+            </Link>
+            {tools(true)}
+          </div>
         </Modal>
       )}
       {inspect && <Inspector />}

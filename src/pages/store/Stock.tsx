@@ -3,6 +3,7 @@ import { useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { MedicineSearch } from '../../components/MedicineSearch';
 import { toast } from '../../components/toast';
+import { useAct } from '../../components/useAct';
 import { Field, Modal, Note, Status, Stepper, type Tone } from '../../components/ui';
 import { findMed, med, medName } from '../../data/medicines';
 import { dp } from '../../data/principles';
@@ -10,10 +11,11 @@ import { dateKey, daysToExpiry, monthLabel } from '../../lib/dates';
 import { downloadCsv } from '../../lib/files';
 import { inStrips, rupees } from '../../lib/format';
 import { useT } from '../../lib/i18n';
-import { changePrice, health, heldUnits, isExpired, restock, StockError, stockItem, writeOff, type ItemHealth } from '../../lib/inventory';
+import type { Action } from '../../lib/actions';
+import { health, heldUnits, isExpired, stockItem, type ItemHealth } from '../../lib/inventory';
+import { actWithUndo } from '../../lib/live';
 import { searchMedicines } from '../../lib/match';
-import { changeStock, ctx, getState, useNow, useSlice } from '../../lib/state';
-import type { PharmacyState } from '../../lib/types';
+import { getState, useNow, useSlice } from '../../lib/state';
 
 type Show = 'all' | 'low' | 'out' | 'soon' | 'expired';
 
@@ -251,13 +253,8 @@ function ItemDialog({ medId, onClose, onAdd }: { medId: string; onClose: () => v
   const [remove, setRemove] = useState<string | null>(null);
   const changed = Number(price) !== item.stripPrice || low * m.strip !== item.lowAt;
 
-  const run = (change: (p: PharmacyState) => PharmacyState, ok: string) => {
-    try {
-      toast(ok, { undo: changeStock(activeStore, change) });
-    } catch (e) {
-      toast(e instanceof StockError ? e.say(lang) : t('Not saved. Try again', 'Save nahi hua. Dobara try karein'), { tone: 'bad' });
-    }
-  };
+  const { busy, run } = useAct();
+  const save = (action: Action, ok: string) => run(async () => toast(ok, { undo: await actWithUndo(activeStore, action) }));
 
   return (
     <Modal wide title={medName(m)} onClose={onClose}>
@@ -330,8 +327,8 @@ function ItemDialog({ medId, onClose, onAdd }: { medId: string; onClose: () => v
                 type="button"
                 className="btn small danger"
                 onClick={() => {
-                  run(
-                    (p) => writeOff(p, activeStore, medId, remove, r.en, ctx()),
+                  void save(
+                    { type: 'writeOff', storeId: activeStore, medId, batchId: remove, reason: r.en },
                     t('Batch removed and written in the record', 'Batch hata diya aur record mein likh diya'),
                   );
                   setRemove(null);
@@ -369,11 +366,11 @@ function ItemDialog({ medId, onClose, onAdd }: { medId: string; onClose: () => v
         <button
           type="button"
           className={`btn ${changed ? 'main' : ''}`}
-          aria-disabled={!changed}
+          aria-disabled={!changed || busy}
           onClick={() =>
             changed &&
-            run(
-              (p) => changePrice(p, activeStore, medId, Number(price), low * m.strip, ctx()),
+            void save(
+              { type: 'price', storeId: activeStore, medId, stripPrice: Number(price), lowAt: low * m.strip },
               t('Saved. Patients see the new price', 'Save ho gaya. Mareezon ko nayi qeemat dikhegi'),
             )
           }
@@ -403,26 +400,20 @@ function RestockDialog({ medId, onClose }: { medId: string | null; onClose: () =
   const [yr, setYr] = useState('');
   const [price, setPrice] = useState(item ? String(item.stripPrice) : '');
   const [error, setError] = useState<string | null>(null);
+  const { busy, run } = useAct();
 
   const save = () => {
     if (!m) return setError(t('Choose the medicine first', 'Pehle dawai chunein'));
     if (!month || !yr) return setError(t('Choose the expiry month and year from the box', 'Dabbay se expiry ka mahina aur saal chunein'));
-    try {
+    void run(async () => {
       const units = Number(strips) * m.strip;
-      const undo = changeStock(activeStore, (p) =>
-        restock(
-          p,
-          { storeId: activeStore, medId: m.id, batchNo: batch, expiry: `${yr}-${month}`, units, stripPrice: Number(price) },
-          ctx(),
-        ),
-      );
-      toast(t(`${strips} strips of ${medName(m)} added`, `${medName(m)} ke ${strips} pattay add ho gaye`), {
-        undo,
+      const undo = await actWithUndo(activeStore, {
+        type: 'restock',
+        input: { storeId: activeStore, medId: m.id, batchNo: batch.trim(), expiry: `${yr}-${month}`, units, stripPrice: Number(price) },
       });
+      toast(t(`${strips} strips of ${medName(m)} added`, `${medName(m)} ke ${strips} pattay add ho gaye`), { undo });
       onClose();
-    } catch (e) {
-      setError(e instanceof StockError ? e.say(lang) : t('Not saved. Try again', 'Save nahi hua. Dobara try karein'));
-    }
+    }, setError);
   };
 
   return (
@@ -529,8 +520,8 @@ function RestockDialog({ medId, onClose }: { medId: string | null; onClose: () =
         </Note>
       )}
       <div className="modal-actions">
-        <button type="button" className="btn main" onClick={save}>
-          {t('Add to stock', 'Stock mein add karein')}
+        <button type="button" className="btn main" onClick={save} aria-disabled={busy}>
+          {busy ? t('Saving', 'Save ho raha hai') : t('Add to stock', 'Stock mein add karein')}
         </button>
       </div>
     </Modal>

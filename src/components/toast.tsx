@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { dp } from '../data/principles';
 import { useT } from '../lib/i18n';
+import { StockError } from '../lib/inventory';
 import { onStorageFull } from '../lib/state';
 import { useTopLayer } from './ui';
 
@@ -10,7 +11,7 @@ interface Toast {
   id: number;
   text: string;
   tone: 'ok' | 'bad';
-  /** Returns false when it is too late to undo. */
+  /** May take a moment. Returns false, or fails, when it is too late to undo. */
   undo?: () => unknown;
 }
 
@@ -24,7 +25,7 @@ export const toast = (text: string, opts: { tone?: 'ok' | 'bad'; undo?: () => un
 export function Toaster() {
   const [items, setItems] = useState<Toast[]>([]);
   const layer = useTopLayer();
-  const { t } = useT();
+  const { t, lang } = useT();
 
   useEffect(() => {
     push = (item) => {
@@ -53,15 +54,20 @@ export function Toaster() {
             <button
               type="button"
               onClick={() => {
-                const worked = x.undo!() !== false;
                 setItems((list) => list.filter((y) => y.id !== x.id));
-                if (!worked)
-                  toast(
-                    t(
-                      'Something else changed since then, so this cannot be taken back',
-                      'Is ke baad kuch aur badal chuka hai, is liye yeh wapas nahi ho sakta',
-                    ),
-                    { tone: 'bad' },
+                Promise.resolve()
+                  .then(x.undo)
+                  .then((worked) => {
+                    if (worked === false)
+                      throw new StockError(
+                        'Something else changed since then, so this cannot be taken back',
+                        'Is ke baad kuch aur badal chuka hai, is liye yeh wapas nahi ho sakta',
+                      );
+                  })
+                  .catch((e) =>
+                    toast(e instanceof StockError ? e.say(lang) : t('This could not be taken back', 'Yeh wapas nahi ho saka'), {
+                      tone: 'bad',
+                    }),
                   );
               }}
             >

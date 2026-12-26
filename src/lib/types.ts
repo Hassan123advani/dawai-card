@@ -1,3 +1,6 @@
+import type { Action, Stamp } from './actions';
+import type { SharedState } from './share';
+
 export type Lang = 'en' | 'ru';
 
 export type Slot = 'morning' | 'noon' | 'evening' | 'night';
@@ -70,6 +73,8 @@ export interface DoseRecord {
 export interface PatientState {
   name: string;
   phone: string;
+  /** Orders placed from this phone, and whether their tablets were already added to the medicines at home. */
+  orders: { id: string; received: boolean }[];
   prescriptions: Prescription[];
   meds: MedEntry[];
   /** Key: `${medEntryId}|${date}|${slot}` */
@@ -203,7 +208,10 @@ export interface PharmacyState {
   audit: AuditEntry[];
   holds: Hold[];
   queue: QueueItem[];
+  /** Key: store id, followed by the phone's letter in a shared practice. */
   billCounter: Record<string, number>;
+  /** Per store: the shelf before the last change that can still be taken back. */
+  lastChange?: Record<string, { id: string; stock: StockItem[]; holds: Hold[] }>;
 }
 
 /* ---------- Project file (assignment) ---------- */
@@ -254,7 +262,24 @@ export interface Settings {
   demoNoteClosed: boolean;
 }
 
+/** Only set while this phone is connected to a shared practice. */
+export interface LiveState {
+  /** The secret from the link. Whoever has it can see and change this practice. */
+  room: string;
+  device: string;
+  phones: number;
+  version: number;
+  seededAt: number;
+  /** The newest state the server confirmed. */
+  base: SharedState;
+  /** Done on this phone, not yet confirmed by the server. Oldest first. */
+  outbox: { action: Action; stamp: Stamp }[];
+  /** The server's answers to the latest changes. null means accepted. */
+  verdicts: Record<string, { en: string; ru: string } | null>;
+}
+
 export interface AppState {
+  live: LiveState | null;
   settings: Settings;
   patient: PatientState;
   pharmacy: PharmacyState;

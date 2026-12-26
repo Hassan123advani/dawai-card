@@ -1,6 +1,7 @@
 import { lazy, Suspense } from 'react';
 import { BrowserRouter, Link, Route, Routes } from 'react-router-dom';
 import { ErrorBoundary } from './components/ErrorBoundary';
+import { LiveWatcher } from './components/LiveWatcher';
 import { PrintHost } from './components/print';
 import { Shell } from './components/Shell';
 import { Toaster } from './components/toast';
@@ -22,6 +23,8 @@ const Count = lazy(() => import('./pages/store/Count').then((m) => ({ default: m
 const Customers = lazy(() => import('./pages/store/Customers').then((m) => ({ default: m.Customers })));
 const Bills = lazy(() => import('./pages/store/Bills').then((m) => ({ default: m.Bills })));
 const Activity = lazy(() => import('./pages/store/Activity').then((m) => ({ default: m.Activity })));
+const Connect = lazy(() => import('./pages/live/Connect').then((m) => ({ default: m.Connect })));
+const Join = lazy(() => import('./pages/live/Join').then((m) => ({ default: m.Join })));
 const ProjectLayout = lazy(() => import('./pages/project/ProjectLayout').then((m) => ({ default: m.ProjectLayout })));
 const Research = lazy(() => import('./pages/project/Research').then((m) => ({ default: m.Research })));
 const Principles = lazy(() => import('./pages/project/Principles').then((m) => ({ default: m.Principles })));
@@ -62,11 +65,14 @@ export function App() {
                 <Route path="worksheets" element={<Worksheets />} />
                 <Route path="checklist" element={<Checklist />} />
               </Route>
+              <Route path="/live" element={<Connect />} />
+              <Route path="/join" element={<Join />} />
               <Route path="*" element={<NotFound />} />
             </Routes>
           </Suspense>
         </ErrorBoundary>
       </Shell>
+      <LiveWatcher />
       <Toaster />
       <PrintHost />
     </BrowserRouter>

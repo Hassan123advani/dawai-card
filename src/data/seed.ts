@@ -1,8 +1,8 @@
-import { addMonths, monthKey } from '../lib/dates';
-import { isExpired, publish } from '../lib/inventory';
+import { addDays, addMonths, fromKey, storeDate, storeMidnight } from '../lib/dates.js';
+import { isExpired, publish } from '../lib/inventory.js';
 import type { AuditEntry, Batch, Customer, PharmacyState, Sale, StockItem } from '../lib/types';
-import { MEDICINES, med } from './medicines';
-import { STORES, store } from './stores';
+import { MEDICINES, med } from './medicines.js';
+import { STORES, store } from './stores.js';
 
 /** Same numbers every time, so a demo looks the same on every phone. */
 function random(seed: number) {
@@ -129,7 +129,7 @@ const SHELVES = ['A1', 'A2', 'A3', 'B1', 'B2', 'B3', 'C1', 'C2', 'C3', 'D1', 'D2
 
 function seedStock(storeId: string, now: number): StockItem[] {
   const rnd = random(storeId.charCodeAt(1) * 7919);
-  const month = monthKey(now);
+  const month = storeDate(now).slice(0, 7);
   return MEDICINES.map((m, i): StockItem => {
     const fixed = FIXED[storeId]?.[m.id];
     const units = fixed ?? (rnd() < 0.05 ? 0 : Math.round(4 + rnd() * 14) * m.strip);
@@ -185,14 +185,13 @@ function seedSales(storeId: string, stock: StockItem[], now: number): { sales: S
     'loprin-75',
   ];
   const sales: Sale[] = [];
-  const start = new Date(now);
-  start.setHours(0, 0, 0, 0);
+  const today = storeDate(now);
   let count = 0;
   for (let d = 13; d >= 0; d--) {
-    const day = new Date(start);
-    day.setDate(day.getDate() - d);
-    const bills = Math.round((storeId === 's1' ? 6 : 4) + rnd() * 5 + (day.getDay() === 0 ? 2 : 0));
-    const times = Array.from({ length: bills }, () => day.getTime() + (10 + rnd() * 11.5) * 3_600_000).sort((a, b) => a - b);
+    const midnight = storeMidnight(addDays(today, -d));
+    const sunday = fromKey(addDays(today, -d)).getDay() === 0;
+    const bills = Math.round((storeId === 's1' ? 6 : 4) + rnd() * 5 + (sunday ? 2 : 0));
+    const times = Array.from({ length: bills }, () => Math.round(midnight + (10 + rnd() * 11.5) * 3_600_000)).sort((a, b) => a - b);
     for (const at of times) {
       if (at > now) continue;
       const picks = [...new Set(Array.from({ length: 1 + Math.floor(rnd() * 3) }, () => popular[Math.floor(rnd() * popular.length)]))];

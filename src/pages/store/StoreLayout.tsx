@@ -1,21 +1,25 @@
-import { ChartColumn, History, Package, ReceiptText, ScanBarcode, Users } from 'lucide-react';
+import { ChartColumn, History, Package, ReceiptText, ScanBarcode, Smartphone, Users } from 'lucide-react';
 import { useEffect, useRef } from 'react';
-import { Outlet } from 'react-router-dom';
+import { Link, Outlet } from 'react-router-dom';
 import { SubNav } from '../../components/Shell';
 import { toast } from '../../components/toast';
+import { useAct } from '../../components/useAct';
 import { Note, Status, Switch } from '../../components/ui';
 import { dp } from '../../data/principles';
 import { STORES } from '../../data/stores';
 import { ago } from '../../lib/format';
 import { useT } from '../../lib/i18n';
 import { health, holdActive } from '../../lib/inventory';
-import { resetDemo, sendWaiting, setSettings, useNow, useOnline, useSlice } from '../../lib/state';
+import { act } from '../../lib/live';
+import { sendWaiting, setSettings, useNow, useOnline, useSlice } from '../../lib/state';
 
 export function StoreLayout() {
   const { t, lang } = useT();
   const { activeStore, practiceOffline, demoNoteClosed } = useSlice('settings');
   const { queue, published, holds, stock } = useSlice('pharmacy');
+  const live = useSlice('live');
   const online = useOnline();
+  const { run } = useAct();
   const now = useNow();
   const mine = queue.filter((q) => q.storeId === activeStore).length;
   const waiting = holds.filter((h) => h.storeId === activeStore && holdActive(h, now)).length;
@@ -53,7 +57,9 @@ export function StoreLayout() {
           <span role="status" {...dp('visibility', 'The store always sees if it is online, and how many changes patients cannot see yet.')}>
             {online ? (
               <Status tone="ok">
-                {t('Online. Patients saw your stock', 'Online. Mareezon ko aap ka stock dikha')}{' '}
+                {live
+                  ? t('Live. Stock changed', 'Live. Stock badla')
+                  : t('Online. Patients saw your stock', 'Online. Mareezon ko aap ka stock dikha')}{' '}
                 {ago(published[activeStore]?.at ?? 0, now, lang)}
               </Status>
             ) : (
@@ -64,6 +70,10 @@ export function StoreLayout() {
               </Status>
             )}
           </span>
+          <Link to="/live" className="connect">
+            <Smartphone size={18} aria-hidden />{' '}
+            {live ? t(`${live.phones} phones`, `${live.phones} phone`) : t('Connect a phone', 'Phone jorein')}
+          </Link>
           <Switch on={practiceOffline} onChange={(on) => setSettings({ practiceOffline: on })}>
             {t('Practice offline', 'Offline practice')}
           </Switch>
@@ -98,16 +108,20 @@ export function StoreLayout() {
               <button type="button" className="btn small" onClick={() => setSettings({ demoNoteClosed: true })}>
                 {t('Got it', 'Theek hai')}
               </button>
-              <button
-                type="button"
-                className="btn quiet small"
-                onClick={() => {
-                  resetDemo();
-                  toast(t('Practice data is fresh again', 'Practice data dobara naya ho gaya'));
-                }}
-              >
-                {t('Reset practice data', 'Practice data dobara shuru karein')}
-              </button>
+              {!live && (
+                <button
+                  type="button"
+                  className="btn quiet small"
+                  onClick={() => {
+                    void run(async () => {
+                      await act({ type: 'reset' });
+                      toast(t('Practice data is fresh again', 'Practice data dobara naya ho gaya'));
+                    });
+                  }}
+                >
+                  {t('Reset practice data', 'Practice data dobara shuru karein')}
+                </button>
+              )}
             </span>
           </Note>
         </aside>
