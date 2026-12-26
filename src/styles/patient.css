@@ -1,0 +1,833 @@
+/* The medicine strip. One row per medicine reads exactly like the doctor's 1+0+1. */
+.strip {
+  background-color: var(--foil-3);
+  background-image: radial-gradient(circle at 2px 2px, rgb(255 255 255 / 0.75) 1.2px, transparent 1.7px);
+  background-size: 9px 9px;
+  border: 1px solid #aab6ca;
+  border-radius: 18px;
+  overflow: hidden;
+}
+.strip-head,
+.strip-row {
+  display: grid;
+  grid-template-columns: minmax(10rem, 1.3fr) repeat(var(--cols), minmax(5.4rem, 1fr));
+}
+.strip-head > div,
+.strip-row > div {
+  padding: 0.7rem 0.6rem;
+}
+.strip-head > div + div,
+.strip-row > .cell {
+  border-left: 3px dotted #fff;
+}
+.strip-head {
+  background: rgb(255 255 255 / 0.72);
+  text-align: center;
+  line-height: 1.25;
+}
+.strip-head .slot {
+  display: grid;
+  justify-items: center;
+  gap: 0.1rem;
+}
+.strip-head .slot svg {
+  color: var(--ink);
+}
+.strip-head .ur {
+  font-size: 0.95rem;
+  line-height: 1.9;
+}
+.strip-row {
+  border-top: 3px dotted #fff;
+}
+.strip-row > .what {
+  background: rgb(255 255 255 / 0.72);
+  padding-left: 1rem;
+  display: grid;
+  align-content: center;
+  gap: 0.1rem;
+}
+.strip-row > .what strong {
+  font-size: 1.05rem;
+  line-height: 1.25;
+}
+.cell {
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 0.35rem;
+  min-height: 6.4rem;
+}
+.cell .none {
+  width: 2.6rem;
+  height: 2.6rem;
+  border-radius: 50%;
+  box-shadow: inset 0 2px 5px rgb(19 26 58 / 0.18);
+  background: rgb(255 255 255 / 0.28);
+}
+.cell .tag {
+  font-size: 0.82rem;
+  font-weight: 700;
+  line-height: 1.2;
+  background: rgb(255 255 255 / 0.85);
+  border-radius: 5px;
+  padding: 0.05rem 0.4rem;
+  text-align: center;
+}
+.cell .tag.ok {
+  color: var(--ok);
+}
+.cell .tag.warn {
+  color: var(--warn);
+  background: var(--warn-soft);
+}
+.cell .tag.now {
+  color: #fff;
+  background: var(--pen);
+}
+
+/* A pill sits in a clear bubble. Pressing it pops it out of the foil. */
+.pill {
+  position: relative;
+  border: 0;
+  background: none;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  width: 4.1rem;
+  height: 4.1rem;
+  border-radius: 50%;
+  box-shadow:
+    inset 0 0 0 2px rgb(255 255 255 / 0.9),
+    inset 0 -5px 10px rgb(19 26 58 / 0.14),
+    0 2px 5px rgb(19 26 58 / 0.25);
+  transition: transform 0.1s;
+}
+.pill:hover {
+  transform: scale(1.05);
+}
+.pill:active {
+  transform: scale(0.94);
+}
+.pill .body {
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 50%;
+  background: linear-gradient(90deg, transparent 47%, rgb(255 255 255 / 0.65) 47% 53%, transparent 53%), var(--pill);
+  box-shadow:
+    inset 0 -4px 0 rgb(19 26 58 / 0.18),
+    inset 0 3px 0 rgb(255 255 255 / 0.35);
+  color: #fff;
+  display: grid;
+  place-items: center;
+}
+.pill.capsule .body {
+  width: 3.05rem;
+  height: 1.55rem;
+  border-radius: 99px;
+  background: linear-gradient(90deg, var(--pill) 50%, var(--pill-soft) 50%);
+  transform: rotate(-28deg);
+}
+.pill .times {
+  position: absolute;
+  right: -0.35rem;
+  top: -0.35rem;
+  min-width: 1.6rem;
+  height: 1.6rem;
+  padding: 0 0.3rem;
+  border-radius: 99px;
+  background: var(--ink);
+  color: #fff;
+  font-weight: 750;
+  font-size: 0.88rem;
+  display: grid;
+  place-items: center;
+}
+.pill.due {
+  box-shadow:
+    0 0 0 4px var(--pen),
+    inset 0 0 0 2px #fff;
+}
+.pill.late {
+  box-shadow:
+    0 0 0 4px #c98a1b,
+    inset 0 0 0 2px #fff;
+}
+.pill.taken,
+.pill.skipped {
+  background: var(--paper);
+  box-shadow: inset 0 3px 7px rgb(19 26 58 / 0.3);
+}
+.pill.taken {
+  color: var(--ok);
+}
+.pill.skipped {
+  color: var(--ink-2);
+}
+.pill.taken > svg {
+  animation: pop 0.25s ease-out;
+}
+@keyframes pop {
+  from {
+    transform: scale(0.2);
+  }
+  70% {
+    transform: scale(1.2);
+  }
+}
+.pill.still {
+  pointer-events: none;
+}
+
+@media (max-width: 720px) {
+  .strip-head,
+  .strip-row {
+    grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+  }
+  .strip-head > .corner {
+    display: none;
+  }
+  .strip-head > div:nth-child(2) {
+    border-left: 0;
+  }
+  .strip-row > .what {
+    grid-column: 1 / -1;
+    padding: 0.6rem 0.9rem;
+  }
+  .strip-row > .what + .cell {
+    border-left: 0;
+  }
+  .cell {
+    min-height: 6.1rem;
+  }
+}
+
+/* Next dose: the largest thing on the page, because it is the only thing that is urgent */
+.next {
+  background: var(--ink);
+  color: #fff;
+  border-radius: var(--sheet);
+  padding: 1.4rem 1.5rem 1.6rem;
+  display: grid;
+  gap: 1.1rem;
+}
+.next .when {
+  font-size: clamp(1.9rem, 5vw, 2.9rem);
+  font-weight: 760;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+.next .list {
+  display: grid;
+  gap: 0.55rem;
+}
+.next .list li {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  font-size: 1.12rem;
+  background: rgb(255 255 255 / 0.1);
+  border-radius: 10px;
+  padding: 0.6rem 0.9rem;
+}
+.next .list strong {
+  display: block;
+  line-height: 1.25;
+}
+.next .soft {
+  color: #cdd4ee;
+}
+.next .btn {
+  border-color: #fff;
+  background: #fff;
+  color: var(--pen-dark);
+  box-shadow: 0 3px 0 rgb(255 255 255 / 0.4);
+}
+.next .btn:hover {
+  background: var(--pen-soft);
+}
+.next .btn.quiet {
+  background: none;
+  color: #fff;
+  border-color: rgb(255 255 255 / 0.5);
+  box-shadow: none;
+}
+.next .btn.quiet:hover {
+  background: rgb(255 255 255 / 0.14);
+}
+.next :focus-visible {
+  outline-color: #fff;
+}
+.next.done {
+  background: var(--ok);
+}
+.next.done .soft {
+  color: #d3f0e2;
+}
+
+.mini {
+  width: 1.7rem;
+  height: 1.7rem;
+  border-radius: 50%;
+  background: linear-gradient(90deg, transparent 45%, rgb(255 255 255 / 0.7) 45% 55%, transparent 55%), var(--pill);
+  flex: none;
+  box-shadow: 0 0 0 3px #fff;
+}
+.mini.capsule {
+  width: 1.95rem;
+  height: 1.05rem;
+  border-radius: 99px;
+  background: linear-gradient(90deg, var(--pill) 50%, var(--pill-soft) 50%);
+}
+
+.week {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 0.35rem;
+  text-align: center;
+}
+.week li {
+  display: grid;
+  gap: 0.25rem;
+  justify-items: center;
+}
+.week .bar {
+  width: 100%;
+  max-width: 2.4rem;
+  height: 4.2rem;
+  border-radius: 7px;
+  background: var(--foil);
+  border: 1px solid var(--line);
+  position: relative;
+  overflow: hidden;
+}
+.week .bar i {
+  position: absolute;
+  inset: auto 0 0 0;
+  background: var(--ok);
+}
+
+/* Adding a prescription */
+.steps {
+  display: flex;
+  gap: 0.5rem;
+  counter-reset: s;
+  flex-wrap: wrap;
+}
+.steps li {
+  counter-increment: s;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--ink-2);
+  font-weight: 600;
+  padding-right: 0.75rem;
+}
+.steps li::before {
+  content: counter(s);
+  width: 1.8rem;
+  height: 1.8rem;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--line-strong);
+  background: var(--paper);
+  font-size: var(--s);
+}
+.steps li.on {
+  color: var(--ink);
+}
+.steps li.on::before {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: #fff;
+}
+.steps li.done::before {
+  content: '✓';
+  background: var(--ok);
+  border-color: var(--ok);
+  color: #fff;
+}
+@media (max-width: 600px) {
+  .steps li:not(.on) span {
+    display: none;
+  }
+}
+
+.drop {
+  border: 3px dashed var(--line-strong);
+  border-radius: var(--sheet);
+  background: var(--paper);
+  padding: 2rem 1.25rem;
+  display: grid;
+  justify-items: center;
+  gap: 1rem;
+  text-align: center;
+}
+.drop.over {
+  border-color: var(--pen);
+  background: var(--pen-soft);
+}
+.papers {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: 1rem;
+}
+.paper-pick {
+  text-align: left;
+  border: 2px solid var(--line);
+  border-radius: 10px;
+  background: var(--paper);
+  padding: 0;
+  overflow: hidden;
+  display: grid;
+  grid-template-rows: 8.5rem auto;
+  box-shadow: 0 3px 0 var(--line);
+}
+.paper-pick:hover {
+  border-color: var(--pen);
+}
+.paper-pick:active {
+  transform: translateY(3px);
+  box-shadow: none;
+}
+.paper-pick .look {
+  background: var(--paper) top center / 100% auto no-repeat;
+  border-bottom: 1px solid var(--line);
+}
+.paper-pick .text {
+  padding: 0.75rem 0.9rem 0.9rem;
+  display: grid;
+  gap: 0.15rem;
+}
+
+.reading {
+  display: grid;
+  justify-items: center;
+  gap: 1.2rem;
+  padding: 1.5rem 0;
+}
+.reading .frame {
+  position: relative;
+  max-width: 24rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  overflow: hidden;
+  background: #fff;
+}
+.reading .frame::after {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 3px;
+  background: var(--pen);
+  box-shadow: 0 0 22px 6px rgb(29 47 184 / 0.35);
+  animation: scan 2.2s ease-in-out infinite alternate;
+}
+@keyframes scan {
+  to {
+    top: 100%;
+  }
+}
+.progress {
+  width: min(24rem, 100%);
+  height: 0.8rem;
+  border-radius: 99px;
+  background: var(--foil-3);
+  overflow: hidden;
+}
+.progress i {
+  display: block;
+  height: 100%;
+  background: var(--pen);
+  transition: width 0.25s;
+}
+
+.check-row {
+  background: var(--paper);
+  border: 2px solid var(--line);
+  border-radius: var(--sheet);
+  overflow: hidden;
+}
+.check-row.needs {
+  border-color: #c98a1b;
+}
+.check-row.ok {
+  border-color: var(--ok);
+}
+.check-row .shot {
+  background: var(--foil-2);
+  border-bottom: 1px solid var(--line);
+  padding: 0.7rem 1rem;
+}
+.check-row .shot img {
+  max-height: 5.5rem;
+  width: auto;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: #fff;
+}
+.check-row .fields {
+  padding: 1rem;
+  display: grid;
+  gap: 1rem;
+}
+.check-row .foot-row {
+  border-top: 1px solid var(--line);
+  padding: 0.75rem 1rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--foil-2);
+}
+.check-row.ok .foot-row {
+  background: var(--ok-soft);
+}
+
+.edge-row > .btn.quiet:first-child {
+  margin-inline-start: -0.7rem;
+}
+.dose-edit {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.9rem 1.1rem;
+}
+.dose-edit .one {
+  display: grid;
+  gap: 0.3rem;
+}
+.dose-edit .one > span {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 2.1rem;
+  font-size: var(--s);
+  font-weight: 650;
+}
+.dose-edit .one .ur {
+  font-size: 0.85rem;
+  line-height: 1.6;
+  font-weight: 400;
+}
+
+.combo {
+  position: relative;
+}
+.combo ul {
+  position: absolute;
+  z-index: 12;
+  inset: calc(100% + 4px) 0 auto 0;
+  background: var(--paper);
+  border: 2px solid var(--ink);
+  border-radius: var(--field);
+  max-height: 20rem;
+  overflow: auto;
+  box-shadow: 0 12px 28px rgb(19 26 58 / 0.22);
+}
+.combo li {
+  padding: 0.6rem 0.9rem;
+  cursor: pointer;
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  align-items: center;
+}
+.combo li + li {
+  border-top: 1px solid var(--line);
+}
+.combo li[aria-selected='true'] {
+  background: var(--pen-soft);
+}
+
+/* Medicines list */
+.course {
+  display: grid;
+  gap: 1rem;
+}
+.shorthand {
+  font-size: 1.9rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  line-height: 1;
+}
+.course p.ur {
+  font-size: 1.2rem;
+  text-align: left;
+}
+.facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  gap: 0.9rem;
+}
+.facts dt {
+  color: var(--ink-2);
+  font-size: var(--s);
+}
+.facts dd {
+  font-weight: 700;
+}
+.meter {
+  height: 0.6rem;
+  border-radius: 99px;
+  background: var(--foil-3);
+  overflow: hidden;
+}
+.meter i {
+  display: block;
+  height: 100%;
+  background: var(--ok);
+}
+
+/* Store results */
+.offer {
+  background: var(--paper);
+  border: 2px solid var(--line);
+  border-radius: var(--sheet);
+  overflow: hidden;
+}
+.offer.best {
+  border-color: var(--ok);
+}
+.offer .ribbon {
+  max-width: none;
+  background: var(--ok);
+  color: #fff;
+  font-weight: 700;
+  padding: 0.35rem 1.25rem;
+  font-size: var(--s);
+}
+.offer .in {
+  padding: 1.1rem 1.25rem;
+  display: grid;
+  gap: 0.9rem;
+}
+.offer .price {
+  font-size: 1.75rem;
+  font-weight: 770;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+.offer.part .price {
+  font-size: 1.2rem;
+}
+.offer details summary {
+  cursor: pointer;
+  color: var(--pen);
+  font-weight: 650;
+  min-height: 2.6rem;
+  display: flex;
+  align-items: center;
+}
+.offer .lines {
+  border-top: 1px solid var(--line);
+}
+.offer .lines > li {
+  padding: 0.65rem 0;
+  border-bottom: 1px solid var(--line);
+  display: grid;
+  gap: 0.5rem;
+}
+.offer .swap {
+  background: var(--warn-soft);
+  border-radius: var(--field);
+  padding: 0.7rem 0.85rem;
+  display: grid;
+  gap: 0.5rem;
+  color: #4b2e00;
+}
+
+.code {
+  font-size: 2.8rem;
+  font-weight: 780;
+  letter-spacing: 0.08em;
+  line-height: 1;
+}
+
+/* Landing */
+.hero {
+  background: var(--paper);
+  border-bottom: 1px solid var(--line);
+}
+.hero-in {
+  max-width: 82rem;
+  margin: 0 auto;
+  padding: clamp(2rem, 5vw, 4.5rem) 1.25rem clamp(2.25rem, 5vw, 4.5rem);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+  gap: clamp(2rem, 5vw, 4.5rem);
+  align-items: center;
+}
+.hero h1 {
+  font-size: clamp(2.9rem, 7.4vw, 5.6rem);
+  line-height: 0.98;
+  letter-spacing: -0.035em;
+  font-weight: 790;
+}
+.hero .say {
+  font-size: 1.2rem;
+  margin-top: 1.4rem;
+  max-width: 36ch;
+}
+.hero .row {
+  margin-top: 1.8rem;
+}
+.slip {
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 6px 6px 0 0;
+  border-bottom: 0;
+  padding: 1.3rem 1.4rem 1.5rem;
+  color: var(--pen);
+  font-family: Kalam, cursive;
+  box-shadow: 0 -8px 30px rgb(19 26 58 / 0.06);
+}
+.slip .med {
+  font-size: 1.5rem;
+}
+.slip .codes {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: clamp(2.6rem, 6vw, 3.6rem);
+  line-height: 1;
+  margin-top: 0.5rem;
+}
+.slip .codes button {
+  font-family: inherit;
+  color: inherit;
+  background: var(--pen-soft);
+  border: 2px dashed var(--pen);
+  border-radius: 10px;
+  min-width: 1.5em;
+  height: 1.45em;
+  line-height: 1;
+  padding: 0.12em 0 0;
+  transition: transform 0.08s;
+}
+.slip .codes button:hover {
+  background: #d9def9;
+}
+.slip .codes button:active {
+  transform: scale(0.94);
+}
+.decode .strip {
+  border-radius: 0 0 18px 18px;
+}
+.decode .strip-head,
+.decode .strip-cells {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+}
+.decode .strip-head > div:first-child,
+.decode .strip-cells > .cell:first-child {
+  border-left: 0;
+}
+.decode .strip-cells {
+  border-top: 3px dotted #fff;
+}
+.decode .cell {
+  min-height: 7rem;
+  border-left: 3px dotted #fff;
+}
+.decode .means {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  justify-content: space-between;
+  padding: 1rem 0.2rem 0;
+}
+.decode .means p {
+  font-size: 1.12rem;
+  font-weight: 650;
+}
+
+.path {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 1rem;
+  counter-reset: p;
+}
+.path li {
+  counter-increment: p;
+  display: grid;
+  gap: 0.35rem;
+  align-content: start;
+  border-top: 4px solid var(--ink);
+  padding-top: 0.9rem;
+}
+.path li::before {
+  content: counter(p);
+  font-size: 1.5rem;
+  font-weight: 780;
+  line-height: 1;
+}
+.doors {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr));
+  gap: 1rem;
+}
+.door {
+  text-decoration: none;
+  color: inherit;
+  background: var(--paper);
+  border: 2px solid var(--line);
+  border-radius: var(--sheet);
+  padding: 1.25rem;
+  display: grid;
+  gap: 0.35rem;
+  box-shadow: 0 3px 0 var(--line);
+}
+.door:hover {
+  border-color: var(--pen);
+}
+.door svg {
+  color: var(--pen);
+}
+@media (max-width: 900px) {
+  .hero-in {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .path {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+@media (max-width: 520px) {
+  .path {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Dose card on paper */
+.card-print {
+  max-width: 180mm;
+}
+.card-print h1 {
+  font-size: 18pt;
+}
+.card-print table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 6mm;
+}
+.card-print th,
+.card-print td {
+  border: 1.5pt solid #131a3a;
+  padding: 3mm;
+  text-align: center;
+  vertical-align: middle;
+}
+.card-print td:first-child {
+  text-align: left;
+}
+.card-print .ur {
+  font-size: 13pt;
+}
+.card-print .n {
+  font-size: 18pt;
+  font-weight: 700;
+}
+.card-print tr {
+  break-inside: avoid;
+}

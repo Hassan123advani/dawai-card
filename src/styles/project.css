@@ -1,0 +1,191 @@
+.prose {
+  display: grid;
+  gap: 0.75rem;
+}
+.prose li {
+  max-width: 68ch;
+}
+.finding {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 0.4rem 2rem;
+  padding: 1.1rem 0;
+  border-top: 1px solid var(--line);
+}
+.finding:first-of-type {
+  border-top: 0;
+}
+.finding h3 {
+  grid-column: 1 / -1;
+}
+@media (max-width: 760px) {
+  .finding {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.principles {
+  display: grid;
+  gap: 1rem;
+}
+.principle {
+  display: grid;
+  grid-template-columns: 13rem minmax(0, 1fr);
+  gap: 0.75rem 1.5rem;
+}
+@media (max-width: 760px) {
+  .principle {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.principle ul {
+  display: grid;
+  gap: 0.6rem;
+}
+.principle li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem 0.9rem;
+  justify-content: space-between;
+  align-items: center;
+  border-top: 1px solid var(--line);
+  padding-top: 0.6rem;
+}
+.principle li:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+
+.score-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.score-table th,
+.score-table td {
+  border: 1px solid var(--line-strong);
+  padding: 0.6rem;
+}
+.score-table thead th {
+  background: var(--foil-2);
+  font-size: var(--s);
+}
+.score-table td {
+  text-align: center;
+  width: 6.5rem;
+}
+.score-table tbody th {
+  text-align: left;
+  font-weight: 550;
+}
+.score-table input {
+  width: 1.6rem;
+  height: 1.6rem;
+  accent-color: var(--pen);
+}
+@media (max-width: 600px) {
+  .score-table td {
+    width: 4rem;
+    padding: 0.4rem;
+  }
+}
+
+.grid4 {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+  gap: 1rem;
+}
+.pair-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: 1rem;
+}
+.members {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr));
+  gap: 1rem;
+}
+.checks li {
+  border-top: 1px solid var(--line);
+  padding: 0.35rem 1.25rem;
+}
+.checks li:first-child {
+  border-top: 0;
+}
+
+/* Paper versions of the forms, laid out like the assignment's own pages */
+.doc {
+  color: #000;
+  font-size: 11pt;
+  line-height: 1.5;
+}
+.doc + .doc {
+  break-before: page;
+}
+.doc h1 {
+  font-size: 17pt;
+}
+.doc h2 {
+  font-size: 13pt;
+  margin-top: 5mm;
+}
+.doc table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 5mm 0;
+}
+.doc th,
+.doc td {
+  border: 1pt solid #555;
+  padding: 2.5mm;
+  text-align: left;
+  vertical-align: top;
+}
+.doc thead th {
+  background: #eee;
+}
+.doc .c {
+  text-align: center;
+}
+.doc .line {
+  margin: 4mm 0;
+}
+.doc .fill {
+  display: inline-block;
+  min-width: 45mm;
+  border-bottom: 1pt solid #000;
+}
+.doc .pairs {
+  display: flex;
+  align-items: baseline;
+  gap: 2.5mm;
+}
+.doc .pairs > span {
+  flex: none;
+}
+.doc .pairs > .fill {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.doc .fill.long {
+  display: block;
+  min-height: 8mm;
+}
+.doc .tall td {
+  height: 17mm;
+}
+.doc .xtall td {
+  height: 34mm;
+}
+.doc .frames {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5mm;
+}
+.doc .frames > div {
+  border: 1pt solid #555;
+  height: 52mm;
+  padding: 2mm;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  break-inside: avoid;
+}
