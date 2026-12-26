@@ -3,10 +3,12 @@
 const CACHE = 'nuskha-1';
 
 self.addEventListener('install', (event) => {
+  // One file that cannot be fetched must not stop the update. At the old web addresses the pages redirect,
+  // and this worker still has to install there to clear the earlier app's cache.
   event.waitUntil(
     caches
       .open(CACHE)
-      .then((c) => c.addAll(['/', '/favicon.svg', '/manifest.webmanifest']))
+      .then((c) => Promise.allSettled(['/', '/favicon.svg', '/manifest.webmanifest'].map((f) => c.add(f))))
       .then(() => self.skipWaiting()),
   );
 });

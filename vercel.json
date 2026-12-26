@@ -3,6 +3,14 @@
   "framework": "vite",
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
+  "redirects": [
+    {
+      "source": "/((?!sw\\.js).*)",
+      "has": [{ "type": "host", "value": "(private-doctor-pk|dawai-card)\\.vercel\\.app" }],
+      "destination": "https://nuskha-pk.vercel.app/$1",
+      "permanent": false
+    }
+  ],
   "rewrites": [{ "source": "/((?!assets/|ocr/|sw\\.js|manifest\\.webmanifest|favicon\\.svg|icon-).*)", "destination": "/index.html" }],
   "headers": [
     {
